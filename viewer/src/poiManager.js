@@ -12,6 +12,10 @@ export class POIManager {
     this.markers = [];
     this.searchQuery = '';
 
+    this.zoneGroup = new THREE.Group();
+    this.zoneGroup.name = 'poi-zone-polygons';
+    this.scene.add(this.zoneGroup);
+
     this.initUI();
   }
 
@@ -21,35 +25,20 @@ export class POIManager {
 
   async loadPOILabels(activeScene) {
     try {
-      const paths = [
-        `/scenes/${activeScene}/poi_labels.json`,
-        `/scenes/custom-video-v3D/poi_labels.json`,
-        `/scenes/custom-video-v3B-fix1/poi_labels.json`,
-        `/scenes/custom-video/poi_labels.json`
-      ];
-
-      let data = null;
-      for (const p of paths) {
-        try {
-          const res = await fetch(p);
-          if (res.ok) {
-            data = await res.json();
-            console.log(`[POIManager] Loaded verified room POIs from ${p}`);
-            break;
-          }
-        } catch (e) {
-
+      const url = `/scenes/${activeScene}/poi_labels.json`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        console.log(`[POIManager] Loaded verified room POIs from ${url}`);
+        if (data && data.objects) {
+          this.poiData = data.objects;
+          this.renderMarkers();
         }
-      }
-
-      if (data && data.objects) {
-        this.poiData = data.objects;
-        this.renderMarkers();
       } else {
-        console.warn('[POIManager] No POI labels JSON found.');
+        console.log(`[POIManager] No custom POIs defined yet for ${activeScene}`);
       }
     } catch (err) {
-      console.error('[POIManager] Failed loading POI data:', err);
+      console.warn('[POIManager] Notice while loading POI data:', err);
     }
   }
 
@@ -76,38 +65,19 @@ export class POIManager {
 
     this.hudContainer.innerHTML = `
       <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
-        <span>🏷️ 3D POI Tagging</span>
+        <span>🏷️ Room POIs</span>
         <span id="poi-count-tag" style="background:#3b82f6; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; font-weight: 600;">0 POIs</span>
       </div>
-      <div style="font-size: 10px; color: #38bdf8; margin-bottom: 6px; font-weight: 500;">🧭 Click any POI item to focus</div>
-      <div style="position: relative; margin-bottom: 8px;">
-        <input type="text" id="poi-search-input" placeholder="Search product (almirah, suitcase, bottle)..." style="
-          width: 100%;
-          box-sizing: border-box;
-          padding: 6px 8px;
-          border-radius: 4px;
-          border: 1px solid rgba(255,255,255,0.2);
-          background: rgba(0,0,0,0.4);
-          color: #fff;
-          font-size: 11px;
-          outline: none;
-        " />
-      </div>
+      <div style="font-size: 10px; color: #38bdf8; margin-bottom: 6px; font-weight: 500;">🧭 Click room to navigate</div>
       <div id="poi-results-list" style="max-height: 190px; overflow-y: auto; font-size: 11px; scrollbar-width: thin;">
-        <div style="color: #94a3b8; font-style: italic;">Loading spatial POIs...</div>
+        <div style="color: #94a3b8; font-style: italic;">Awaiting room definitions...</div>
       </div>
     `;
 
     document.body.appendChild(this.hudContainer);
 
-    this.searchInput = document.getElementById('poi-search-input');
     this.resultsList = document.getElementById('poi-results-list');
     this.countTag = document.getElementById('poi-count-tag');
-
-    this.searchInput.addEventListener('input', (e) => {
-      this.searchQuery = e.target.value.toLowerCase().trim();
-      this.updateFilter();
-    });
 
     this.markerOverlay = document.createElement('div');
     this.markerOverlay.style.cssText = `
@@ -125,7 +95,49 @@ export class POIManager {
     this.markers = [];
     this.countTag.textContent = `${this.poiData.length} POIs`;
 
+    // Clear existing 3D zone meshes
+    while (this.zoneGroup.children.length > 0) {
+      const c = this.zoneGroup.children[0];
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) c.material.dispose();
+      this.zoneGroup.remove(c);
+    }
+
     this.poiData.forEach((item) => {
+      // Create 3D Room Floor Zone Polygon if available
+      if (item.polygon && item.polygon.length >= 3) {
+        const shape = new THREE.Shape();
+        const p0 = item.polygon[0];
+        shape.moveTo(p0[0], p0[1]);
+        for (let i = 1; i < item.polygon.length; i++) {
+          shape.lineTo(item.polygon[i][0], item.polygon[i][1]);
+        }
+        shape.closePath();
+
+        const geo = new THREE.ShapeGeometry(shape);
+        geo.rotateX(Math.PI / 2); // Lay flat on XZ plane
+
+        const colorHex = item.color || '#3b82f6';
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(colorHex),
+          transparent: true,
+          opacity: 0.22,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+
+        const zoneMesh = new THREE.Mesh(geo, mat);
+        zoneMesh.position.y = 0.02; // Just above floor plane
+        zoneMesh.userData = { poiItem: item };
+        this.zoneGroup.add(zoneMesh);
+
+        // Add zone border outline
+        const edges = new THREE.EdgesGeometry(geo);
+        const lineMat = new THREE.LineBasicMaterial({ color: new THREE.Color(colorHex), linewidth: 2, transparent: true, opacity: 0.8 });
+        const outline = new THREE.LineSegments(edges, lineMat);
+        outline.position.y = 0.022;
+        this.zoneGroup.add(outline);
+      }
       const posRaw = new THREE.Vector3(...item.position);
       const posWorld = posRaw.clone();
 
@@ -251,6 +263,9 @@ export class POIManager {
 
   focusOnPOI(item) {
     console.log(`[POIManager] Focusing on ${item.label} at`, item.position);
+    if (this.navController) {
+      this.navController.navigateToPOI(item);
+    }
     const targetPos = new THREE.Vector3(...item.position);
 
     const sizeMax = item.size ? Math.max(...item.size) : 0.8;
@@ -293,14 +308,15 @@ export class POIManager {
   }
 
   update() {
-
     if (!this.markers.length) return;
 
     const tempV = new THREE.Vector3();
     const widthHalf = window.innerWidth / 2;
     const heightHalf = window.innerHeight / 2;
 
-    this.markers.forEach(m => {
+    const screenPositions = [];
+
+    this.markers.forEach((m, idx) => {
       if (m.element.style.display === 'none') return;
 
       tempV.copy(m.posWorld);
@@ -312,8 +328,19 @@ export class POIManager {
       }
 
       m.element.style.opacity = '1';
-      const x = (tempV.x * widthHalf) + widthHalf;
-      const y = -(tempV.y * heightHalf) + heightHalf;
+      let x = (tempV.x * widthHalf) + widthHalf;
+      let y = -(tempV.y * heightHalf) + heightHalf;
+
+      // Anti-overlap decluttering: offset overlapping markers
+      for (let prev of screenPositions) {
+        const dx = Math.abs(x - prev.x);
+        const dy = Math.abs(y - prev.y);
+        if (dx < 120 && dy < 32) {
+          y += 28; // Shift downwards to avoid occlusion
+        }
+      }
+
+      screenPositions.push({ x, y, idx });
 
       m.element.style.left = `${x}px`;
       m.element.style.top = `${y}px`;

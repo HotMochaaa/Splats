@@ -6,6 +6,7 @@ viewer/dist/
 # Reconstruction I/O (large binaries — keep out of git)
 data/raw/
 data/processed/
+reconstruction/workspaces/
 output/scenes/**/splat/
 output/scenes/**/mesh/
 output/scenes/**/cloud/

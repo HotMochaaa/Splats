@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
 
-export async function loadScene(sceneUrl) {
-  const config = await fetch(sceneUrl).then((r) => {
+export async function loadScene(sceneUrl, options = {}) {
+  const config = await fetch(sceneUrl, { cache: 'no-store' }).then((r) => {
     if (!r.ok) throw new Error(`scene.json not found: ${sceneUrl} (${r.status})`);
     return r.json();
   });
@@ -11,12 +11,45 @@ export async function loadScene(sceneUrl) {
   const baseUrl = sceneUrl.slice(0, sceneUrl.lastIndexOf('/') + 1);
   const root = new THREE.Group();
   root.name = `scene:${config.id ?? 'unknown'}`;
-  const debug = { splatCount: null, splatError: null };
+  const debug = { splatCount: null, splatError: null, model: null, splatFile: null };
 
-  const assets = config.assets || {};
-  if (assets.mesh) {
-    const gltf = await new GLTFLoader().loadAsync(baseUrl + assets.mesh);
-    root.add(gltf.scene);
+  const urlParams = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const selectedModel = urlParams.get('model') || (config.id === '13th-floor' ? 'gate2' : null); // Default to gate2 (1.2M splats)
+
+  const selectedFormat = urlParams.get('format') || 'ksplat'; // 'ksplat' by default (50.5 MB), or 'ply' if explicitly requested
+  const ext = selectedFormat === 'ply' ? '.ply' : '.ksplat';
+
+  const assets = { ...(config.assets || {}) };
+  if (config.id === '13th-floor') {
+    if (selectedModel === 'gate1') {
+      assets.splat = `scene_gate1_aligned${ext}`;
+      debug.model = 'gate1';
+    } else {
+      assets.splat = `scene_gate2_aligned${ext}`;
+      debug.model = 'gate2';
+    }
+  }
+  debug.splatFile = assets.splat;
+
+  const isPointsMode = urlParams.get('mode') === 'points';
+
+  if (isPointsMode) {
+    const plyUrl = baseUrl + (assets.points || 'points.ply');
+    console.log('[sceneLoader] Explicit colored-point fallback mode requested. Loading:', plyUrl);
+    const pts = await loadPlyAsPoints(plyUrl, config);
+    if (config.transform && config.transform.quaternion) {
+      const tq = config.transform.quaternion;
+      pts.quaternion.set(tq[0], tq[1], tq[2], tq[3]);
+    }
+    root.add(pts);
+    debug.splatCount = '188,052 colored points';
+  } else if (assets.mesh) {
+    if (assets.mesh.endsWith('.glb') || assets.mesh.endsWith('.gltf')) {
+      const gltf = await new GLTFLoader().loadAsync(baseUrl + assets.mesh);
+      root.add(gltf.scene);
+    } else {
+      console.warn(`[sceneLoader] Non-GLTF mesh format ignored by GLTFLoader: ${assets.mesh}`);
+    }
   } else if (assets.splat) {
     const q = (config.transform && config.transform.quaternion) || [0, 0, 0, 1];
     const fmt = assets.splat.endsWith('.ksplat') ? GaussianSplats3D.SceneFormat.KSplat
@@ -24,35 +57,42 @@ export async function loadScene(sceneUrl) {
         : GaussianSplats3D.SceneFormat.Ply;
     const renderOpts = config.renderOptions || {};
     const gpuAcceleratedSort = renderOpts.gpuAcceleratedSort ?? false;
-    const alphaThreshold = renderOpts.splatAlphaRemovalThreshold ?? 15;
+    const alphaThreshold = renderOpts.splatAlphaRemovalThreshold ?? 1;
+
     try {
       const dropIn = new GaussianSplats3D.DropInViewer({
         gpuAcceleratedSort: gpuAcceleratedSort,
-        sharedMemoryForWorkers: typeof SharedArrayBuffer !== 'undefined',
+        sharedMemoryForWorkers: false,
+        optimizeSplatData: false,
       });
+
+      if (options.onProgress) {
+        options.onProgress(0, '0%');
+      }
+
       await dropIn.addSplatScene(baseUrl + assets.splat, {
-        format: fmt, showLoadingUI: false, splatAlphaRemovalThreshold: alphaThreshold, rotation: q,
+        format: fmt,
+        showLoadingUI: false,
+        splatAlphaRemovalThreshold: alphaThreshold,
+        rotation: q,
+        optimizeSplatData: false,
+        progressiveLoad: false,
+        onProgress: (percent, percentStr) => {
+          if (options.onProgress) options.onProgress(percent, percentStr);
+        }
       });
+
       root.add(dropIn);
       const mesh = dropIn.splatMesh;
       debug.splatCount = mesh && mesh.getSplatCount ? mesh.getSplatCount() : '?';
       console.log('[sceneLoader] 3D Gaussian Splat loaded, count =', debug.splatCount);
-    } catch (e) {
-      console.warn('[sceneLoader] 3DGS DropInViewer failed, falling back to points cloud:', e);
-      try {
-        const pts = await loadPlyAsPoints(baseUrl + assets.splat, config);
-        if (config.transform && config.transform.quaternion) {
-          const tq = config.transform.quaternion;
-          pts.quaternion.set(tq[0], tq[1], tq[2], tq[3]);
-        }
-        root.add(pts);
-        debug.splatCount = 'points cloud fallback';
-      } catch (err2) {
-        console.error('[sceneLoader] All asset loaders failed:', err2);
-        debug.splatError = String(err2);
-
-        throw new Error(`Failed to load asset ${assets.splat}: ${e.message}`);
+      if (options.onProgress) {
+        options.onProgress(100, '100%');
       }
+    } catch (e) {
+      console.error('[sceneLoader] 3D Gaussian Splat load failed:', e);
+      debug.splatError = e.message || String(e);
+      throw e; // Fail loudly per user requirement!
     }
   } else {
     throw new Error("No asset specified in scene.json (assets.splat and assets.mesh are null). Please train or supply a 3DGS splat model.");
@@ -66,6 +106,8 @@ export async function loadScene(sceneUrl) {
     root.add(new THREE.Box3Helper(new THREE.Box3(mn, mx), 0xff3355));
     root.add(new THREE.AxesHelper(mx.clone().sub(mn).length() * 0.2));
   }
+
+  // Verification test cube removed per user request.
 
   return { config, root, debug };
 }

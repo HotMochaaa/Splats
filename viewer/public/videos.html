@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rendered Videos — 4K Walkthroughs</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { margin: 0; box-sizing: border-box; }
+      body {
+        background: #0b0d10;
+        color: #e7ecf2;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        padding: 24px;
+        min-height: 100vh;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #232b36;
+        margin-bottom: 28px;
+      }
+      h1 {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        background: #0369a1;
+        color: #e0f2fe;
+        margin-left: 8px;
+      }
+      .nav-btn {
+        background: #1c2430;
+        border: 1px solid #334155;
+        color: #93c5fd;
+        padding: 8px 16px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s;
+      }
+      .nav-btn:hover {
+        background: #2563eb;
+        color: #ffffff;
+      }
+      .video-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+      .video-card {
+        background: #12171f;
+        border: 1px solid #1e2633;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      }
+      .video-header {
+        padding: 18px 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #1a222e;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .video-title {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .format-selector {
+        display: flex;
+        gap: 8px;
+        background: #0b0d10;
+        padding: 4px;
+        border-radius: 8px;
+        border: 1px solid #222c3a;
+      }
+      .format-btn {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        padding: 6px 14px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.15s;
+      }
+      .format-btn.active {
+        background: #2563eb;
+        color: #ffffff;
+      }
+      .player-container {
+        position: relative;
+        width: 100%;
+        background: #000000;
+        aspect-ratio: 16 / 9;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #000;
+      }
+      .video-meta {
+        padding: 16px 22px;
+        display: flex;
+        gap: 20px;
+        font-size: 13px;
+        color: #8b98a6;
+        border-top: 1px solid #1a222e;
+        background: #0e1218;
+        flex-wrap: wrap;
+      }
+      .meta-item strong {
+        color: #cbd5e1;
+      }
+      .download-btn {
+        margin-left: auto;
+        color: #38bdf8;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .download-btn:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>🎬 Rendered Walkthrough Videos <span class="badge">4K UHD</span></h1>
+          <p style="color: #64748b; font-size: 13px; margin-top: 4px;">Source: Apple ProRes 422 HQ 10-bit HLG → Processed Deliverables</p>
+        </div>
+        <div style="display:flex; gap: 10px;">
+          <a href="/" class="nav-btn">✨ Open 3D Splat Free-Roaming Viewer</a>
+        </div>
+      </header>
+
+      <div class="video-grid">
+        <!-- VIDEO 1 CARD -->
+        <div class="video-card">
+          <div class="video-header">
+            <div>
+              <div class="video-title">Video 1: Shaft Corridor & Squash Court Walkthrough</div>
+              <div style="color: #64748b; font-size: 12px; margin-top: 2px;">Source: IMG_4099.MOV (98.95s, 29.97 CFR)</div>
+            </div>
+            <div class="format-selector">
+              <button class="format-btn active" onclick="setVideo('v1', 'sdr')">SDR BT.709 (H.264)</button>
+              <button class="format-btn" onclick="setVideo('v1', 'hdr')">HDR 10-bit HLG (HEVC)</button>
+            </div>
+          </div>
+          <div class="player-container">
+            <video id="player-v1" controls preload="metadata" poster="">
+              <source id="source-v1" src="/videos/v1_4k_sdr_h264.mp4" type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
+          </div>
+          <div class="video-meta">
+            <div class="meta-item">Resolution: <strong>3840×2160 (4K UHD)</strong></div>
+            <div class="meta-item">Frame Rate: <strong>29.97 FPS (CFR)</strong></div>
+            <div class="meta-item" id="meta-v1-format">Format: <strong>H.264 High 8-bit BT.709 (42.3 Mbps)</strong></div>
+            <div class="meta-item">Audio: <strong>AAC 320 kbps Stereo</strong></div>
+            <a id="download-v1" class="download-btn" href="/videos/v1_4k_sdr_h264.mp4" download>⬇ Download File</a>
+          </div>
+        </div>
+
+        <!-- VIDEO 2 CARD -->
+        <div class="video-card">
+          <div class="video-header">
+            <div>
+              <div class="video-title">Video 2: Elevator Lobby, Refuge & Perimeter Gallery Walkthrough</div>
+              <div style="color: #64748b; font-size: 12px; margin-top: 2px;">Source: IMG_4100.MOV (184.18s, 29.97 CFR)</div>
+            </div>
+            <div class="format-selector">
+              <button class="format-btn active" onclick="setVideo('v2', 'sdr')">SDR BT.709 (H.264)</button>
+              <button class="format-btn" onclick="setVideo('v2', 'hdr')">HDR 10-bit HLG (HEVC)</button>
+            </div>
+          </div>
+          <div class="player-container">
+            <video id="player-v2" controls preload="metadata" poster="">
+              <source id="source-v2" src="/videos/v2_4k_sdr_h264.mp4" type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
+          </div>
+          <div class="video-meta">
+            <div class="meta-item">Resolution: <strong>3840×2160 (4K UHD)</strong></div>
+            <div class="meta-item">Frame Rate: <strong>29.97 FPS (CFR)</strong></div>
+            <div class="meta-item" id="meta-v2-format">Format: <strong>H.264 High 8-bit BT.709 (49.9 Mbps)</strong></div>
+            <div class="meta-item">Audio: <strong>AAC 320 kbps Stereo</strong></div>
+            <a id="download-v2" class="download-btn" href="/videos/v2_4k_sdr_h264.mp4" download>⬇ Download File</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const videos = {
+        v1: {
+          sdr: {
+            url: '/videos/v1_4k_sdr_h264.mp4',
+            format: 'H.264 High 8-bit BT.709 (42.3 Mbps, 524 MB)'
+          },
+          hdr: {
+            url: '/videos/v1_4k_hdr10_hevc.mp4',
+            format: 'HEVC Main 10 10-bit HLG BT.2020 (22.1 Mbps, 274 MB)'
+          }
+        },
+        v2: {
+          sdr: {
+            url: '/videos/v2_4k_sdr_h264.mp4',
+            format: 'H.264 High 8-bit BT.709 (49.9 Mbps, 1.15 GB)'
+          },
+          hdr: {
+            url: '/videos/v2_4k_hdr10_hevc.mp4',
+            format: 'HEVC Main 10 10-bit HLG BT.2020 (28.1 Mbps, 647 MB)'
+          }
+        }
+      };
+
+      function setVideo(id, mode) {
+        const player = document.getElementById('player-' + id);
+        const source = document.getElementById('source-' + id);
+        const meta = document.getElementById('meta-' + id + '-format');
+        const dl = document.getElementById('download-' + id);
+        const card = player.closest('.video-card');
+        const buttons = card.querySelectorAll('.format-btn');
+
+        buttons.forEach(b => b.classList.remove('active'));
+        if (mode === 'sdr') buttons[0].classList.add('active');
+        else buttons[1].classList.add('active');
+
+        const info = videos[id][mode];
+        const currentTime = player.currentTime;
+        const isPaused = player.paused;
+
+        source.src = info.url;
+        meta.innerHTML = 'Format: <strong>' + info.format + '</strong>';
+        dl.href = info.url;
+
+        player.load();
+        player.currentTime = currentTime;
+        if (!isPaused) player.play();
+      }
+    </script>
+  </body>
+</html>

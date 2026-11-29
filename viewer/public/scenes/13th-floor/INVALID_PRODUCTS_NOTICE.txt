@@ -1,0 +1,16 @@
+================================================================================
+STATUS: INVALID (CORRUPT BASELINE ASSETS QUARANTINED)
+================================================================================
+The following assets were built from the legacy 'sparse_aligned/0' model, which
+Gate 0 proved had corrupted camera poses (272 px to 5,728 px reprojection error):
+
+1. navmesh.json (LEGACY ALIGNED GRID) -> INVALID
+2. collision_mesh.obj (LEGACY ALIGNED MESH) -> INVALID
+3. points.ply (LEGACY ALIGNED POINT CLOUD) -> INVALID
+4. splat/scene.ksplat (LEGACY TRAINED GAUSSIAN SPLATS) -> INVALID
+5. splat/scene_latest.ksplat -> INVALID
+
+These products are frozen/quarantined and will be regenerated strictly from
+the clean, verified RAW SfM model (1.276 px reprojection error) after Gate 1 & 2
+training complete.
+================================================================================

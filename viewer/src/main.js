@@ -27,15 +27,29 @@ const appEl = document.getElementById('app');
 const overlay = document.getElementById('overlay');
 const crosshair = document.getElementById('crosshair');
 const hudScene = document.getElementById('hud-scene');
+const hudRenderer = document.getElementById('hud-renderer');
+const hudModel = document.getElementById('hud-model');
+const hudProgress = document.getElementById('hud-progress');
 const hudSplat = document.getElementById('hud-splat');
 const hudCam = document.getElementById('hud-cam');
 const hudFps = document.getElementById('hud-fps');
+const hudError = document.getElementById('hud-error');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 appEl.appendChild(renderer.domElement);
+
+// Extract WebGL GPU Renderer Name
+try {
+  const gl = renderer.getContext();
+  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpuName = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  if (hudRenderer) hudRenderer.textContent = `gpu: ${gpuName}`;
+} catch (e) {
+  if (hudRenderer) hudRenderer.textContent = 'gpu: WebGL';
+}
 
 const scene = new THREE.Scene();
 
@@ -61,8 +75,23 @@ let angleLimitActive = false;
 const clock = new THREE.Clock();
 
 async function init() {
-  const { config, root, debug } = await loadScene(SCENE_URL);
+  const selectedModel = urlParams.get('model') || (activeScene === '13th-floor' ? 'gate2' : 'default');
+  if (hudModel) hudModel.textContent = `model: ${selectedModel.toUpperCase()}`;
+  if (hudProgress) hudProgress.textContent = 'load: connecting...';
+
+  const { config, root, debug } = await loadScene(SCENE_URL, {
+    onProgress: (percent, percentStr) => {
+      if (hudProgress) {
+        hudProgress.textContent = percent >= 100 ? 'load: 100% (ready)' : `load: ${percentStr || (Math.round(percent) + '%')}`;
+      }
+    }
+  });
+
   scene.add(root);
+  window._scene = scene;
+  window._root = root;
+  window._camera = camera;
+  window._renderer = renderer;
 
   poiManager = new POIManager(scene, camera, renderer, appEl);
   poiManager.loadPOILabels(activeScene);
@@ -73,17 +102,30 @@ async function init() {
     console.log('[main] Set default background to sampled room tone:', `#${debug.sampledTone.getHexString()}`);
   }
 
-  hudSplat.textContent = debug
-    ? `splat: ${debug.splatError ? 'ERR ' + debug.splatError : 'count ' + debug.splatCount}`
-    : 'splat: (none)';
+  if (debug && debug.splatError) {
+    if (hudError) {
+      hudError.style.display = 'block';
+      hudError.textContent = `LOAD ERROR: ${debug.splatError}`;
+    }
+  }
+
+  const splatCountFormatted = typeof debug?.splatCount === 'number'
+    ? debug.splatCount.toLocaleString()
+    : (debug?.splatCount ?? '(none)');
+  hudSplat.textContent = `splat: count ${splatCountFormatted}`;
 
   orbitControls = new OrbitControls(camera, renderer.domElement);
   orbitControls.enableDamping = true;
   orbitControls.dampingFactor = 0.05;
   orbitControls.minDistance = 0.2;
-  orbitControls.maxDistance = 5.0;
+  orbitControls.maxDistance = config.id === '13th-floor' ? 45.0 : 8.0;
+  window._orbitControls = orbitControls;
 
   navigationController = new NavigationController(scene, camera, orbitControls);
+  window._navigationController = navigationController;
+  window._scene = scene;
+  window._camera = camera;
+  await navigationController.loadNavMesh(activeScene);
 
   if (poiManager) {
     poiManager.setControls(orbitControls);
@@ -93,12 +135,90 @@ async function init() {
   fpControls = new FirstPersonControls(camera, renderer.domElement, config);
   scene.add(fpControls.object);
 
+  const btn13thFloor = document.getElementById('btn-13th-floor');
   const btnV3dSuperclean = document.getElementById('btn-v3d-superclean');
+  const btnModelGate1 = document.getElementById('btn-model-gate1');
+  const btnModelGate2 = document.getElementById('btn-model-gate2');
   const btnOrbit = document.getElementById('btn-orbit');
   const btnWalk = document.getElementById('btn-walk');
+  const btnDebugNav = document.getElementById('btn-debug-nav');
   const btnAngleLimit = document.getElementById('btn-angle-limit');
   const btnBgToggle = document.getElementById('btn-bg-toggle');
+  const btnPointsToggle = document.getElementById('btn-points-toggle');
   const btnReset = document.getElementById('btn-reset');
+
+  if (selectedModel === 'gate2') {
+    btnModelGate2?.classList.add('active');
+    btnModelGate1?.classList.remove('active');
+  } else {
+    btnModelGate1?.classList.add('active');
+    btnModelGate2?.classList.remove('active');
+  }
+
+  btnModelGate1?.addEventListener('click', () => {
+    const p = new URLSearchParams(window.location.search);
+    p.set('scene', '13th-floor');
+    p.set('model', 'gate1');
+    window.location.search = p.toString();
+  });
+
+  btnModelGate2?.addEventListener('click', () => {
+    const p = new URLSearchParams(window.location.search);
+    p.set('scene', '13th-floor');
+    p.set('model', 'gate2');
+    window.location.search = p.toString();
+  });
+
+  const currentMode = new URLSearchParams(window.location.search).get('mode');
+  if (currentMode === 'points') {
+    btnPointsToggle?.classList.add('active');
+    btnPointsToggle.textContent = '✨ Splat Mode';
+  }
+
+  btnPointsToggle?.addEventListener('click', () => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'points') {
+      params.delete('mode');
+    } else {
+      params.set('mode', 'points');
+    }
+    window.location.search = params.toString();
+  });
+
+  let debugNavActive = urlParams.has('debug_nav');
+  if (debugNavActive) {
+    if (btnDebugNav) {
+      btnDebugNav.textContent = `🛠️ Debug Nav: ON`;
+      btnDebugNav.classList.add('active');
+    }
+    navigationController?.toggleDebugOverlay(true);
+  }
+  btnDebugNav?.addEventListener('click', () => {
+    debugNavActive = !debugNavActive;
+    btnDebugNav.textContent = `🛠️ Debug Nav: ${debugNavActive ? 'ON' : 'OFF'}`;
+    btnDebugNav.classList.toggle('active', debugNavActive);
+    navigationController?.toggleDebugOverlay(debugNavActive);
+  });
+
+  if (activeScene === '13th-floor') {
+    btn13thFloor?.classList.add('active');
+  } else {
+    btn13thFloor?.classList.remove('active');
+  }
+
+  btn13thFloor?.addEventListener('click', () => {
+    window.location.search = '?scene=13th-floor&model=' + (urlParams.get('model') || 'gate2');
+  });
+
+  if (activeScene === 'custom-video-v3D') {
+    btnV3dSuperclean?.classList.add('active');
+  } else {
+    btnV3dSuperclean?.classList.remove('active');
+  }
+
+  btnV3dSuperclean?.addEventListener('click', () => {
+    window.location.search = '?scene=custom-video-v3D';
+  });
 
   function setMode(mode) {
     activeMode = mode;
@@ -144,25 +264,52 @@ async function init() {
   }
   btnBgToggle?.addEventListener('click', cycleBg);
 
-  function resetToCenter() {
+  function setStartCameraPose() {
     setMode('orbit');
-    camera.position.set(0.25, 0.2, 0.85);
-    orbitControls.target.set(0.25, -0.2, -0.4);
+    if (activeScene === '13th-floor') {
+      // Start camera from real aligned camera pose v1_0011 in model_aligned_sim3d/images.txt
+      camera.position.set(0.0, 1.311, -3.0);
+      orbitControls.target.set(-1.44, 1.23, -0.37);
+    } else {
+      // Original center pose for custom-video-v3D
+      camera.position.set(0.25, 0.2, 0.85);
+      orbitControls.target.set(0.25, -0.2, -0.4);
+    }
     orbitControls.update();
   }
 
-  resetToCenter();
+  function frameBoundingBox() {
+    setMode('orbit');
+    const dropIn = root.children.find(c => c.viewer);
+    const mesh = dropIn?.splatMesh;
+    if (mesh) {
+      mesh.computeBoundingBox();
+      const box = mesh.boundingBox;
+      if (box && isFinite(box.min.x)) {
+        const center = new THREE.Vector3();
+        box.getCenter(center);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const fov = camera.fov * (Math.PI / 180);
+        let dist = Math.abs(maxDim / 2 / Math.tan(fov / 2)) * 1.1;
+        orbitControls.target.copy(center);
+        camera.position.set(center.x, center.y + size.y * 0.35, center.z + dist);
+        orbitControls.update();
+        return;
+      }
+    }
+    setStartCameraPose();
+  }
+
+  // Initialize camera to start pose looking down corridor
+  setStartCameraPose();
 
   hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'}`;
 
-  btnV3dSuperclean?.classList.add('active');
-  btnV3dSuperclean?.addEventListener('click', () => {
-    window.location.search = '?scene=custom-video-v3D';
-  });
-
   btnOrbit?.addEventListener('click', () => setMode('orbit'));
   btnWalk?.addEventListener('click', () => setMode('fp'));
-  btnReset?.addEventListener('click', resetToCenter);
+  btnReset?.addEventListener('click', frameBoundingBox);
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Tab') {
@@ -216,6 +363,13 @@ window.addEventListener('resize', () => {
 });
 
 init().catch((err) => {
-  console.error(err);
-  overlay.querySelector('.cta').textContent = `Failed to load scene: ${err.message}`;
+  console.error('[init error]', err);
+  if (hudError) {
+    hudError.style.display = 'block';
+    hudError.textContent = `FATAL LOAD ERROR: ${err.message}`;
+  }
+  if (overlay) {
+    overlay.classList.remove('hidden');
+    overlay.querySelector('.cta').textContent = `Failed to load scene: ${err.message}`;
+  }
 });
