@@ -1,125 +1,1513 @@
 {
   "scene": "13th-floor",
-  "status": "user_coordinate_locations",
-  "notice": "POI positions converted from user-provided camera coordinates and offsets.",
+  "version": "2.0",
+  "total_objects": 32,
   "objects": [
     {
-      "id": "poi_squash_court",
-      "name": "Squash Court",
+      "id": "poi_exact_1796044111484_01",
+      "label": "Shaft Door Entrance",
+      "name": "Shaft Door Entrance",
+      "category": "Area",
+      "kind": "zone",
+      "position": [
+        -2.8,
+        1.25,
+        1.5
+      ],
+      "approach": [
+        -1.4,
+        1.2
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 1,
+      "radius": 1.8,
+      "description": "Service shaft access area on the west entrance wall"
+    },
+    {
+      "id": "poi_exact_1796044111485_02",
+      "label": "Main Corridor",
+      "name": "Main Corridor",
+      "category": "Area",
+      "kind": "zone",
+      "position": [
+        -0.6,
+        0.03,
+        -2.5
+      ],
+      "approach": [
+        -0.6,
+        -2.5
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 1,
+      "radius": 2.2,
+      "description": "Central connector corridor linking entrance, lift lobby, and gallery"
+    },
+    {
+      "id": "poi_exact_1796044111485_03",
+      "label": "Electrical Shaft Door",
+      "name": "Electrical Shaft Door",
+      "category": "Door",
+      "kind": "landmark",
+      "position": [
+        -0.05,
+        1.3,
+        -1.35
+      ],
+      "approach": [
+        -0.8,
+        -1.35
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Electrical service shaft door on corridor east wall (painted ELECTRICAL SHAFT)"
+    },
+    {
+      "id": "poi_exact_1796044111485_04",
+      "label": "L.V. Shaft Door",
+      "name": "L.V. Shaft Door",
+      "category": "Door",
+      "kind": "landmark",
+      "position": [
+        -1.84,
+        1.3,
+        -1.58
+      ],
+      "approach": [
+        -1.1,
+        -1.58
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Low-Voltage (L.V.) communications shaft service door (painted L.V. SHAFT)"
+    },
+    {
+      "id": "poi_exact_1796044111485_05",
+      "label": "Fire Extinguisher (Entrance)",
+      "name": "Fire Extinguisher (Entrance)",
+      "category": "Safety",
+      "kind": "landmark",
+      "position": [
+        -1.75,
+        1.1,
+        -1.75
+      ],
+      "approach": [
+        -1,
+        -1.75
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Wall-mounted emergency fire extinguisher in entrance corridor"
+    },
+    {
+      "id": "poi_exact_1796044111485_06",
       "label": "Squash Court",
+      "name": "Squash Court",
       "category": "Area",
-      "position": [-3.7, 1.3, 0.3],
-      "size": [2, 0, 2],
-      "views_count": 0
+      "kind": "zone",
+      "position": [
+        -2.5,
+        0.05,
+        4.4
+      ],
+      "approach": [
+        -2.4,
+        2.6
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 1,
+      "radius": 2.5,
+      "description": "Squash court wooden floor inside the frameless glass entrance door"
     },
     {
-      "id": "poi_balcony",
-      "name": "Balcony",
-      "label": "Balcony",
-      "category": "Area",
-      "position": [4.5, 1.3, -4.5],
-      "size": [1.5, 0, 1.5],
-      "views_count": 0
+      "id": "poi_exact_1796044111485_07",
+      "label": "Squash Court Glass Door",
+      "name": "Squash Court Glass Door",
+      "category": "Door",
+      "kind": "landmark",
+      "position": [
+        -0.25,
+        1.25,
+        1.25
+      ],
+      "approach": [
+        -1.7,
+        1.2
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Frameless glass entrance door with vertical chrome handle"
     },
     {
-      "id": "poi_lift_1",
-      "name": "Lift 1",
+      "id": "poi_exact_1796044111485_08",
+      "label": "Lift Lobby",
+      "name": "Lift Lobby",
+      "category": "Area",
+      "kind": "zone",
+      "position": [
+        1.3,
+        0.03,
+        -6.2
+      ],
+      "approach": [
+        1.3,
+        -6.2
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 1,
+      "radius": 2.5,
+      "description": "Central elevator lobby on the 13th floor"
+    },
+    {
+      "id": "poi_exact_1796044111485_09",
       "label": "Lift 1",
-      "category": "Elevator",
-      "position": [0.5, 1.3, -6.2],
-      "size": [0.8, 0, 0.8],
-      "views_count": 0
+      "name": "Lift 1",
+      "category": "Lift",
+      "kind": "landmark",
+      "position": [
+        0.15,
+        1.25,
+        -5.45
+      ],
+      "approach": [
+        0.9,
+        -5.45
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Passenger Elevator #1 (Door 1)"
     },
     {
-      "id": "poi_lift_2",
-      "name": "Lift 2",
+      "id": "poi_exact_1796044111485_10",
       "label": "Lift 2",
-      "category": "Elevator",
-      "position": [1.4, 1.3, -8.1],
-      "size": [0.8, 0, 0.8],
-      "views_count": 0
+      "name": "Lift 2",
+      "category": "Lift",
+      "kind": "landmark",
+      "position": [
+        0.55,
+        1.25,
+        -6.65
+      ],
+      "approach": [
+        1.3,
+        -6.65
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Passenger Elevator #2 (Middle Door 2)"
     },
     {
-      "id": "poi_lift_3",
-      "name": "Lift 3",
+      "id": "poi_exact_1796044111485_11",
       "label": "Lift 3",
-      "category": "Elevator",
-      "position": [2.4, 1.3, -10.3],
-      "size": [0.8, 0, 0.8],
-      "views_count": 0
+      "name": "Lift 3",
+      "category": "Lift",
+      "kind": "landmark",
+      "position": [
+        1.05,
+        1.25,
+        -7.65
+      ],
+      "approach": [
+        1.7,
+        -7.65
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Passenger Elevator #3 (Door 3)"
     },
     {
-      "id": "poi_dustbin",
-      "name": "Dustbin",
-      "label": "Dustbin",
-      "category": "Fixture",
-      "position": [1.2, 1, -7.1],
-      "size": [0.3, 0.8, 0.3],
-      "views_count": 0
+      "id": "poi_exact_1796044111485_12",
+      "label": "Lift Call Panel",
+      "name": "Lift Call Panel",
+      "category": "Lift",
+      "kind": "landmark",
+      "position": [
+        0.35,
+        1.15,
+        -6.05
+      ],
+      "approach": [
+        1.1,
+        -6.05
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Elevator landing destination call button panel between Lift 1 and Lift 2"
     },
     {
-      "id": "poi_fire_extinguisher_1",
-      "name": "Fire Extinguisher 1",
-      "label": "Fire Extinguisher 1",
+      "id": "poi_exact_1796044111485_13",
+      "label": "Lift Floor Indicator",
+      "name": "Lift Floor Indicator",
+      "category": "Sign",
+      "kind": "landmark",
+      "position": [
+        0.55,
+        1.95,
+        -6.65
+      ],
+      "approach": [
+        1.3,
+        -6.65
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Ground floor digital floor arrival indicator display above middle elevator door"
+    },
+    {
+      "id": "poi_exact_1796044111485_14",
+      "label": "Dustbin (Red)",
+      "name": "Dustbin (Red)",
+      "category": "Utility/Bin",
+      "kind": "landmark",
+      "position": [
+        -0.05,
+        0.65,
+        -5.2
+      ],
+      "approach": [
+        0.6,
+        -5.2
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Red waste disposal dustbin beside Lift 1"
+    },
+    {
+      "id": "poi_exact_1796044111485_15",
+      "label": "Fire Extinguisher (Lift Lobby)",
+      "name": "Fire Extinguisher (Lift Lobby)",
       "category": "Safety",
-      "position": [-1.3, 1.5, -2.5],
-      "size": [0.3, 0.8, 0.3],
-      "views_count": 0
+      "kind": "landmark",
+      "position": [
+        2.05,
+        1.1,
+        -5.8
+      ],
+      "approach": [
+        1.325,
+        -5.925
+      ],
+      "snap_distance": 0.146,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Wall-mounted emergency fire extinguisher in elevator lobby"
     },
     {
-      "id": "poi_fire_extinguisher_2",
-      "name": "Fire Extinguisher 2",
-      "label": "Fire Extinguisher 2",
+      "id": "poi_exact_1796044111485_16",
+      "label": "Fire Alarm Box",
+      "name": "Fire Alarm Box",
       "category": "Safety",
-      "position": [-0.9, 1.5, -3.6],
-      "size": [0.3, 0.8, 0.3],
-      "views_count": 0
+      "kind": "landmark",
+      "position": [
+        1.35,
+        1.45,
+        -7.3
+      ],
+      "approach": [
+        1.7,
+        -7.3
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Emergency break-glass fire alarm manual call point box near Lift 3"
     },
     {
-      "id": "poi_fire_alarm_button",
-      "name": "Fire Alarm Button",
-      "label": "Fire Alarm Button",
-      "category": "Safety",
-      "position": [-0.7, 1.1, -3.8],
-      "size": [0.2, 0.2, 0.2],
-      "views_count": 0
-    },
-    {
-      "id": "poi_lv_shaft",
-      "name": "LV Shaft",
-      "label": "LV Shaft",
-      "category": "Infrastructure",
-      "position": [-1.5, 1.3, -2.1],
-      "size": [0.8, 2.5, 0.8],
-      "views_count": 0
-    },
-    {
-      "id": "poi_electrical_shaft",
-      "name": "Electrical Shaft",
-      "label": "Electrical Shaft",
-      "category": "Infrastructure",
-      "position": [0, 1.3, -1.9],
-      "size": [0.8, 2.5, 0.8],
-      "views_count": 0
-    },
-    {
-      "id": "poi_refuge_area",
-      "name": "Refuge Area",
+      "id": "poi_exact_1796044111485_17",
       "label": "Refuge Area",
+      "name": "Refuge Area",
       "category": "Area",
-      "position": [6.5, 1.3, -11.9],
-      "size": [1.5, 0, 1.5],
-      "views_count": 0
+      "kind": "zone",
+      "position": [
+        2.65,
+        0.03,
+        -11.15
+      ],
+      "approach": [
+        3.2,
+        -11.15
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 1,
+      "radius": 2,
+      "description": "Designated building emergency fire refuge holding zone"
     },
     {
-      "id": "poi_ceiling_fan",
-      "name": "Ceiling Fan",
+      "id": "poi_exact_1796044111485_18",
+      "label": "Refuge Area Sign",
+      "name": "Refuge Area Sign",
+      "category": "Sign",
+      "kind": "landmark",
+      "position": [
+        2.65,
+        1.4,
+        -11.15
+      ],
+      "approach": [
+        3.2,
+        -11.15
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Official emergency refuge area wall sign"
+    },
+    {
+      "id": "poi_exact_1796044111485_19",
+      "label": "Exit Sign 1",
+      "name": "Exit Sign 1",
+      "category": "Sign",
+      "kind": "landmark",
+      "position": [
+        -0.6,
+        2.25,
+        -3.8
+      ],
+      "approach": [
+        -0.6,
+        -3.8
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Illuminated green emergency escape exit sign along corridor"
+    },
+    {
+      "id": "poi_exact_1796044111485_20",
+      "label": "Exit Sign 2",
+      "name": "Exit Sign 2",
+      "category": "Sign",
+      "kind": "landmark",
+      "position": [
+        4.9,
+        2.15,
+        -12.95
+      ],
+      "approach": [
+        4.9,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Illuminated emergency exit route sign above doorway"
+    },
+    {
+      "id": "poi_exact_1796044111485_21",
+      "label": "Emergency Exit Door",
+      "name": "Emergency Exit Door",
+      "category": "Door",
+      "kind": "landmark",
+      "position": [
+        4.9,
+        1.35,
+        -12.95
+      ],
+      "approach": [
+        4.9,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Heavy fire-rated door leading to emergency exit staircase"
+    },
+    {
+      "id": "poi_exact_1796044111485_22",
+      "label": "Ceiling AC Vent 1",
+      "name": "Ceiling AC Vent 1",
+      "category": "Vent/AC",
+      "kind": "landmark",
+      "position": [
+        -0.6,
+        2.3,
+        -2.8
+      ],
+      "approach": [
+        -0.6,
+        -2.8
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Flush-mounted conditioned supply air diffuser on corridor ceiling"
+    },
+    {
+      "id": "poi_exact_1796044111485_23",
+      "label": "Ceiling AC Vent 2",
+      "name": "Ceiling AC Vent 2",
+      "category": "Vent/AC",
+      "kind": "landmark",
+      "position": [
+        1.4,
+        2.3,
+        -6.2
+      ],
+      "approach": [
+        1.4,
+        -6.2
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Conditioned air supply diffuser on elevator lobby ceiling"
+    },
+    {
+      "id": "poi_exact_1796044111485_24",
+      "label": "Wall Louvre Vent",
+      "name": "Wall Louvre Vent",
+      "category": "Vent/AC",
+      "kind": "landmark",
+      "position": [
+        -1.25,
+        1.75,
+        -3.4
+      ],
+      "approach": [
+        -0.6,
+        -3.4
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Vertical wall-mounted return air ventilation louvre grille"
+    },
+    {
+      "id": "poi_exact_1796044111485_25",
       "label": "Ceiling Fan",
-      "category": "Fixture",
-      "position": [-2.1, 2.8, 1.6],
-      "size": [0.6, 0.2, 0.6],
-      "views_count": 0
+      "name": "Ceiling Fan",
+      "category": "Other",
+      "kind": "landmark",
+      "position": [
+        -0.6,
+        2.2,
+        -2
+      ],
+      "approach": [
+        -0.6,
+        -2
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Overhead mechanical air circulation fan"
+    },
+    {
+      "id": "poi_exact_1796044111485_26",
+      "label": "Perimeter Balcony Gallery",
+      "name": "Perimeter Balcony Gallery",
+      "category": "Area",
+      "kind": "zone",
+      "position": [
+        5.2,
+        0.03,
+        -11.5
+      ],
+      "approach": [
+        5.2,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 1,
+      "radius": 3,
+      "description": "Panoramic glazed perimeter balcony walkway"
+    },
+    {
+      "id": "poi_exact_1796044111485_27",
+      "label": "Balcony Door",
+      "name": "Balcony Door",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "position": [
+        4.9,
+        1.35,
+        -12.95
+      ],
+      "approach": [
+        4.9,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 2,
+      "radius": 1.8,
+      "description": "Access doorway leading out to the balcony"
+    },
+    {
+      "id": "poi_exact_1796044111485_28",
+      "label": "Balcony Window",
+      "name": "Balcony Window",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "position": [
+        6.3,
+        1.4,
+        -12.2
+      ],
+      "approach": [
+        5.8,
+        -12
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Floor-to-ceiling panoramic glass window panel"
+    },
+    {
+      "id": "poi_exact_1796044111485_29",
+      "label": "Glass Curtain Wall",
+      "name": "Glass Curtain Wall",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "position": [
+        6.35,
+        1.3,
+        -11
+      ],
+      "approach": [
+        5.8,
+        -11
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Structural glass facade curtain wall along balcony"
+    },
+    {
+      "id": "poi_exact_1796044111485_30",
+      "label": "Balcony Railing",
+      "name": "Balcony Railing",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "position": [
+        6.15,
+        0.9,
+        -11
+      ],
+      "approach": [
+        5.7,
+        -11
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Protective stainless steel safety handrail along glass perimeter"
+    },
+    {
+      "id": "poi_exact_1796044111485_31",
+      "label": "Gallery Pillar",
+      "name": "Gallery Pillar",
+      "category": "Other",
+      "kind": "landmark",
+      "position": [
+        4.4,
+        1.3,
+        -11
+      ],
+      "approach": [
+        4.7,
+        -11
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 3,
+      "radius": 1.8,
+      "description": "Reinforced concrete structural column along gallery walk"
+    },
+    {
+      "id": "poi_exact_1796044111485_32",
+      "label": "Gallery End",
+      "name": "Gallery End",
+      "category": "Area",
+      "kind": "zone",
+      "position": [
+        5.8,
+        0.03,
+        -12.8
+      ],
+      "approach": [
+        5.6,
+        -12.5
+      ],
+      "snap_distance": 0,
+      "size": [
+        0.8,
+        1.2,
+        0.8
+      ],
+      "tier": 1,
+      "radius": 2,
+      "description": "Terminal boundary end of the 13th-floor balcony gallery"
     }
   ],
-  "pois": []
+  "pois": [
+    {
+      "id": "poi_exact_1796044111484_01",
+      "name": "Shaft Door Entrance",
+      "category": "Area",
+      "kind": "zone",
+      "pos": [
+        -2.8,
+        1.25,
+        1.5
+      ],
+      "approach": [
+        -1.4,
+        1.2
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 1,
+      "description": "Service shaft access area on the west entrance wall",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_02",
+      "name": "Main Corridor",
+      "category": "Area",
+      "kind": "zone",
+      "pos": [
+        -0.6,
+        0.03,
+        -2.5
+      ],
+      "approach": [
+        -0.6,
+        -2.5
+      ],
+      "snap_distance": 0,
+      "radius": 2.2,
+      "yaw": 0,
+      "zoomTier": 1,
+      "description": "Central connector corridor linking entrance, lift lobby, and gallery",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_03",
+      "name": "Electrical Shaft Door",
+      "category": "Door",
+      "kind": "landmark",
+      "pos": [
+        -0.05,
+        1.3,
+        -1.35
+      ],
+      "approach": [
+        -0.8,
+        -1.35
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Electrical service shaft door on corridor east wall (painted ELECTRICAL SHAFT)",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_04",
+      "name": "L.V. Shaft Door",
+      "category": "Door",
+      "kind": "landmark",
+      "pos": [
+        -1.84,
+        1.3,
+        -1.58
+      ],
+      "approach": [
+        -1.1,
+        -1.58
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Low-Voltage (L.V.) communications shaft service door (painted L.V. SHAFT)",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_05",
+      "name": "Fire Extinguisher (Entrance)",
+      "category": "Safety",
+      "kind": "landmark",
+      "pos": [
+        -1.75,
+        1.1,
+        -1.75
+      ],
+      "approach": [
+        -1,
+        -1.75
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Wall-mounted emergency fire extinguisher in entrance corridor",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_06",
+      "name": "Squash Court",
+      "category": "Area",
+      "kind": "zone",
+      "pos": [
+        -2.5,
+        0.05,
+        4.4
+      ],
+      "approach": [
+        -2.4,
+        2.6
+      ],
+      "snap_distance": 0,
+      "radius": 2.5,
+      "yaw": 0,
+      "zoomTier": 1,
+      "description": "Squash court wooden floor inside the frameless glass entrance door",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_07",
+      "name": "Squash Court Glass Door",
+      "category": "Door",
+      "kind": "landmark",
+      "pos": [
+        -0.25,
+        1.25,
+        1.25
+      ],
+      "approach": [
+        -1.7,
+        1.2
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Frameless glass entrance door with vertical chrome handle",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_08",
+      "name": "Lift Lobby",
+      "category": "Area",
+      "kind": "zone",
+      "pos": [
+        1.3,
+        0.03,
+        -6.2
+      ],
+      "approach": [
+        1.3,
+        -6.2
+      ],
+      "snap_distance": 0,
+      "radius": 2.5,
+      "yaw": 0,
+      "zoomTier": 1,
+      "description": "Central elevator lobby on the 13th floor",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_09",
+      "name": "Lift 1",
+      "category": "Lift",
+      "kind": "landmark",
+      "pos": [
+        0.15,
+        1.25,
+        -5.45
+      ],
+      "approach": [
+        0.9,
+        -5.45
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Passenger Elevator #1 (Door 1)",
+      "number": "1",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_10",
+      "name": "Lift 2",
+      "category": "Lift",
+      "kind": "landmark",
+      "pos": [
+        0.55,
+        1.25,
+        -6.65
+      ],
+      "approach": [
+        1.3,
+        -6.65
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Passenger Elevator #2 (Middle Door 2)",
+      "number": "2",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_11",
+      "name": "Lift 3",
+      "category": "Lift",
+      "kind": "landmark",
+      "pos": [
+        1.05,
+        1.25,
+        -7.65
+      ],
+      "approach": [
+        1.7,
+        -7.65
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Passenger Elevator #3 (Door 3)",
+      "number": "3",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_12",
+      "name": "Lift Call Panel",
+      "category": "Lift",
+      "kind": "landmark",
+      "pos": [
+        0.35,
+        1.15,
+        -6.05
+      ],
+      "approach": [
+        1.1,
+        -6.05
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Elevator landing destination call button panel between Lift 1 and Lift 2",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_13",
+      "name": "Lift Floor Indicator",
+      "category": "Sign",
+      "kind": "landmark",
+      "pos": [
+        0.55,
+        1.95,
+        -6.65
+      ],
+      "approach": [
+        1.3,
+        -6.65
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Ground floor digital floor arrival indicator display above middle elevator door",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_14",
+      "name": "Dustbin (Red)",
+      "category": "Utility/Bin",
+      "kind": "landmark",
+      "pos": [
+        -0.05,
+        0.65,
+        -5.2
+      ],
+      "approach": [
+        0.6,
+        -5.2
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Red waste disposal dustbin beside Lift 1",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_15",
+      "name": "Fire Extinguisher (Lift Lobby)",
+      "category": "Safety",
+      "kind": "landmark",
+      "pos": [
+        2.05,
+        1.1,
+        -5.8
+      ],
+      "approach": [
+        1.325,
+        -5.925
+      ],
+      "snap_distance": 0.146,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Wall-mounted emergency fire extinguisher in elevator lobby",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_16",
+      "name": "Fire Alarm Box",
+      "category": "Safety",
+      "kind": "landmark",
+      "pos": [
+        1.35,
+        1.45,
+        -7.3
+      ],
+      "approach": [
+        1.7,
+        -7.3
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Emergency break-glass fire alarm manual call point box near Lift 3",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_17",
+      "name": "Refuge Area",
+      "category": "Area",
+      "kind": "zone",
+      "pos": [
+        2.65,
+        0.03,
+        -11.15
+      ],
+      "approach": [
+        3.2,
+        -11.15
+      ],
+      "snap_distance": 0,
+      "radius": 2,
+      "yaw": 0,
+      "zoomTier": 1,
+      "description": "Designated building emergency fire refuge holding zone",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_18",
+      "name": "Refuge Area Sign",
+      "category": "Sign",
+      "kind": "landmark",
+      "pos": [
+        2.65,
+        1.4,
+        -11.15
+      ],
+      "approach": [
+        3.2,
+        -11.15
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Official emergency refuge area wall sign",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_19",
+      "name": "Exit Sign 1",
+      "category": "Sign",
+      "kind": "landmark",
+      "pos": [
+        -0.6,
+        2.25,
+        -3.8
+      ],
+      "approach": [
+        -0.6,
+        -3.8
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Illuminated green emergency escape exit sign along corridor",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_20",
+      "name": "Exit Sign 2",
+      "category": "Sign",
+      "kind": "landmark",
+      "pos": [
+        4.9,
+        2.15,
+        -12.95
+      ],
+      "approach": [
+        4.9,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Illuminated emergency exit route sign above doorway",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_21",
+      "name": "Emergency Exit Door",
+      "category": "Door",
+      "kind": "landmark",
+      "pos": [
+        4.9,
+        1.35,
+        -12.95
+      ],
+      "approach": [
+        4.9,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Heavy fire-rated door leading to emergency exit staircase",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_22",
+      "name": "Ceiling AC Vent 1",
+      "category": "Vent/AC",
+      "kind": "landmark",
+      "pos": [
+        -0.6,
+        2.3,
+        -2.8
+      ],
+      "approach": [
+        -0.6,
+        -2.8
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Flush-mounted conditioned supply air diffuser on corridor ceiling",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_23",
+      "name": "Ceiling AC Vent 2",
+      "category": "Vent/AC",
+      "kind": "landmark",
+      "pos": [
+        1.4,
+        2.3,
+        -6.2
+      ],
+      "approach": [
+        1.4,
+        -6.2
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Conditioned air supply diffuser on elevator lobby ceiling",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_24",
+      "name": "Wall Louvre Vent",
+      "category": "Vent/AC",
+      "kind": "landmark",
+      "pos": [
+        -1.25,
+        1.75,
+        -3.4
+      ],
+      "approach": [
+        -0.6,
+        -3.4
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Vertical wall-mounted return air ventilation louvre grille",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_25",
+      "name": "Ceiling Fan",
+      "category": "Other",
+      "kind": "landmark",
+      "pos": [
+        -0.6,
+        2.2,
+        -2
+      ],
+      "approach": [
+        -0.6,
+        -2
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Overhead mechanical air circulation fan",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_26",
+      "name": "Perimeter Balcony Gallery",
+      "category": "Area",
+      "kind": "zone",
+      "pos": [
+        5.2,
+        0.03,
+        -11.5
+      ],
+      "approach": [
+        5.2,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "radius": 3,
+      "yaw": 0,
+      "zoomTier": 1,
+      "description": "Panoramic glazed perimeter balcony walkway",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_27",
+      "name": "Balcony Door",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "pos": [
+        4.9,
+        1.35,
+        -12.95
+      ],
+      "approach": [
+        4.9,
+        -11.5
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 2,
+      "description": "Access doorway leading out to the balcony",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_28",
+      "name": "Balcony Window",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "pos": [
+        6.3,
+        1.4,
+        -12.2
+      ],
+      "approach": [
+        5.8,
+        -12
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Floor-to-ceiling panoramic glass window panel",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_29",
+      "name": "Glass Curtain Wall",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "pos": [
+        6.35,
+        1.3,
+        -11
+      ],
+      "approach": [
+        5.8,
+        -11
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Structural glass facade curtain wall along balcony",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_30",
+      "name": "Balcony Railing",
+      "category": "Window/Balcony",
+      "kind": "landmark",
+      "pos": [
+        6.15,
+        0.9,
+        -11
+      ],
+      "approach": [
+        5.7,
+        -11
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Protective stainless steel safety handrail along glass perimeter",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_31",
+      "name": "Gallery Pillar",
+      "category": "Other",
+      "kind": "landmark",
+      "pos": [
+        4.4,
+        1.3,
+        -11
+      ],
+      "approach": [
+        4.7,
+        -11
+      ],
+      "snap_distance": 0,
+      "radius": 1.8,
+      "yaw": 0,
+      "zoomTier": 3,
+      "description": "Reinforced concrete structural column along gallery walk",
+      "number": "",
+      "source": "user_exact"
+    },
+    {
+      "id": "poi_exact_1796044111485_32",
+      "name": "Gallery End",
+      "category": "Area",
+      "kind": "zone",
+      "pos": [
+        5.8,
+        0.03,
+        -12.8
+      ],
+      "approach": [
+        5.6,
+        -12.5
+      ],
+      "snap_distance": 0,
+      "radius": 2,
+      "yaw": 0,
+      "zoomTier": 1,
+      "description": "Terminal boundary end of the 13th-floor balcony gallery",
+      "number": "",
+      "source": "user_exact"
+    }
+  ]
 }
