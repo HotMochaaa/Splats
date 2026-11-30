@@ -50,6 +50,9 @@ function serveVideosPlugin() {
 export default defineConfig({
   plugins: [serveVideosPlugin()],
   server: {
+    host: '0.0.0.0',
+    port: 5173,
+    allowedHosts: true,
     headers: crossOriginIsolation,
     watch: {
       ignored: ['**/*.ksplat', '**/*.ply', '**/*.db', '**/sparse/**']

@@ -97,6 +97,7 @@ async function init() {
   window._renderer = renderer;
 
   poiManager = new POIManager(scene, camera, renderer, appEl);
+  window._poiManager = poiManager;
   poiManager.setMinimap(minimap);
   poiManager.loadPOILabels(activeScene);
 
