@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 
+const PILLAR_BOX_MIN_SIZE = 0.25;
+const PILLAR_BOX_MAX_SIZE = 0.8;
+const PILLAR_BOX_MAX_ASPECT_RATIO = 1.5;
+const PILLAR_BOX_MIN_FILL_RATIO = 0.45;
+
 const ROUTE_DIRECTIONS = [
   [-1, -1, Math.SQRT2], [0, -1, 1], [1, -1, Math.SQRT2],
   [-1, 0, 1], [1, 0, 1],
@@ -289,21 +294,22 @@ export class NavigationController {
       return false;
     }
 
-    const collisionMask = new Uint8Array(width * height);
-    for (let index = 0; index < collisionMask.length; index++) {
-      if (navGrid.obstacleMask[index] && !navGrid.grid[index]) collisionMask[index] = 1;
+    const obstacleMask = new Uint8Array(width * height);
+    for (const [worldX, worldZ] of obstacles) {
+      const x = Math.floor((worldX - minX) / cellSize);
+      const z = Math.floor((worldZ - minZ) / cellSize);
+      if (x >= 0 && x < width && z >= 0 && z < height) {
+        obstacleMask[z * width + x] = 1;
+      }
     }
 
-    const rectangles = [];
-    const visited = new Uint8Array(collisionMask.length);
-    const compactComponentFillRatio = 0.45;
-    for (let start = 0; start < collisionMask.length; start++) {
-      if (!collisionMask[start] || visited[start]) continue;
+    const pillarBoxes = [];
+    const visited = new Uint8Array(obstacleMask.length);
+    for (let start = 0; start < obstacleMask.length; start++) {
+      if (!obstacleMask[start] || visited[start]) continue;
 
       const queue = [start];
-      const rows = new Map();
       visited[start] = 1;
-      let cellCount = 0;
       let minCellX = width;
       let minCellZ = height;
       let maxCellX = -1;
@@ -313,13 +319,10 @@ export class NavigationController {
         const index = queue[cursor];
         const x = index % width;
         const z = Math.floor(index / width);
-        cellCount++;
         minCellX = Math.min(minCellX, x);
         maxCellX = Math.max(maxCellX, x);
         minCellZ = Math.min(minCellZ, z);
         maxCellZ = Math.max(maxCellZ, z);
-        if (!rows.has(z)) rows.set(z, []);
-        rows.get(z).push(x);
 
         for (let dz = -1; dz <= 1; dz++) {
           for (let dx = -1; dx <= 1; dx++) {
@@ -327,7 +330,7 @@ export class NavigationController {
             const nextZ = z + dz;
             if (nextX < 0 || nextX >= width || nextZ < 0 || nextZ >= height) continue;
             const nextIndex = nextZ * width + nextX;
-            if (collisionMask[nextIndex] && !visited[nextIndex]) {
+            if (obstacleMask[nextIndex] && !visited[nextIndex]) {
               visited[nextIndex] = 1;
               queue.push(nextIndex);
             }
@@ -335,74 +338,69 @@ export class NavigationController {
         }
       }
 
-      const x0 = minCellX;
-      const x1 = maxCellX + 1;
-      const z0 = minCellZ;
-      const z1 = maxCellZ + 1;
-      // Compact obstacle clusters can share one box; sparse walls keep exact row-run boxes.
-      if (cellCount / ((x1 - x0) * (z1 - z0)) >= compactComponentFillRatio) {
-        rectangles.push({ x0, x1, z0, z1 });
+      const boxWidth = (maxCellX - minCellX + 1) * cellSize;
+      const boxDepth = (maxCellZ - minCellZ + 1) * cellSize;
+      const aspectRatio = Math.max(boxWidth, boxDepth) / Math.min(boxWidth, boxDepth);
+      const fillRatio = queue.length / ((maxCellX - minCellX + 1) * (maxCellZ - minCellZ + 1));
+      if (boxWidth < PILLAR_BOX_MIN_SIZE || boxDepth < PILLAR_BOX_MIN_SIZE
+        || boxWidth > PILLAR_BOX_MAX_SIZE || boxDepth > PILLAR_BOX_MAX_SIZE
+        || aspectRatio > PILLAR_BOX_MAX_ASPECT_RATIO || fillRatio < PILLAR_BOX_MIN_FILL_RATIO) {
         continue;
       }
-
-      let active = new Map();
-      for (let z = z0; z < z1; z++) {
-        const xs = rows.get(z) || [];
-        xs.sort((a, b) => a - b);
-        const runs = [];
-        for (const x of xs) {
-          const lastRun = runs[runs.length - 1];
-          if (lastRun && x === lastRun[1]) lastRun[1]++;
-          else runs.push([x, x + 1]);
-        }
-
-        const next = new Map();
-        for (const [runStart, runEnd] of runs) {
-          const key = `${runStart}:${runEnd}`;
-          const rectangle = active.get(key) || { x0: runStart, x1: runEnd, z0: z, z1: z };
-          rectangle.z1 = z + 1;
-          next.set(key, rectangle);
-        }
-        for (const [key, rectangle] of active) {
-          if (!next.has(key)) rectangles.push(rectangle);
-        }
-        active = next;
-      }
-      rectangles.push(...active.values());
+      pillarBoxes.push({
+        x0: minCellX,
+        x1: maxCellX + 1,
+        z0: minCellZ,
+        z1: maxCellZ + 1,
+      });
     }
 
-    if (rectangles.length === 0) {
-      console.info('[NavigationController] No collision boxes found in navmesh obstacle data.');
+    if (pillarBoxes.length === 0) {
+      console.info('[NavigationController] No pillar-sized collision clusters found in navmesh obstacle data.');
       return false;
     }
 
     const boxHeight = this.collisionMaxY - this.collisionMinY;
     const centerY = (this.collisionMinY + this.collisionMaxY) / 2;
     const fillMaterial = new THREE.MeshBasicMaterial({
-      color: 0xef4444,
+      color: 0x00c8ff,
       transparent: true,
-      opacity: 0.1,
+      opacity: 0.4,
       depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
     });
-    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0xff6b6b });
+    const edgeMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffeb3b,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    });
     const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
-    const boxes = new THREE.InstancedMesh(boxGeometry, fillMaterial, rectangles.length);
+    const boxes = new THREE.InstancedMesh(boxGeometry, fillMaterial, pillarBoxes.length);
     const instance = new THREE.Object3D();
-    const edgePositions = new Float32Array(rectangles.length * 72);
+    const edgeGeometry = new THREE.CylinderGeometry(0.02, 0.02, 1, 6);
+    const edges = new THREE.InstancedMesh(edgeGeometry, edgeMaterial, pillarBoxes.length * 12);
+    const edgeInstance = new THREE.Object3D();
+    const edgeUp = new THREE.Vector3(0, 1, 0);
+    const edgeStart = new THREE.Vector3();
+    const edgeEnd = new THREE.Vector3();
+    const edgeDirection = new THREE.Vector3();
+    const collisionRadius = navGrid.collisionRadius;
     const edgePairs = [
       [0, 1], [1, 2], [2, 3], [3, 0],
       [4, 5], [5, 6], [6, 7], [7, 4],
       [0, 4], [1, 5], [2, 6], [3, 7],
     ];
-    let edgeOffset = 0;
 
-    rectangles.forEach((rectangle, index) => {
-      const boxWidth = (rectangle.x1 - rectangle.x0) * cellSize;
-      const boxDepth = (rectangle.z1 - rectangle.z0) * cellSize;
-      const boxMinX = minX + rectangle.x0 * cellSize;
-      const boxMaxX = minX + rectangle.x1 * cellSize;
-      const boxMinZ = minZ + rectangle.z0 * cellSize;
-      const boxMaxZ = minZ + rectangle.z1 * cellSize;
+    pillarBoxes.forEach((rectangle, index) => {
+      const boxMinX = minX + rectangle.x0 * cellSize - collisionRadius;
+      const boxMaxX = minX + rectangle.x1 * cellSize + collisionRadius;
+      const boxMinZ = minZ + rectangle.z0 * cellSize - collisionRadius;
+      const boxMaxZ = minZ + rectangle.z1 * cellSize + collisionRadius;
+      const boxWidth = boxMaxX - boxMinX;
+      const boxDepth = boxMaxZ - boxMinZ;
       instance.position.set((boxMinX + boxMaxX) / 2, centerY, (boxMinZ + boxMaxZ) / 2);
       instance.scale.set(boxWidth, boxHeight, boxDepth);
       instance.updateMatrix();
@@ -418,22 +416,28 @@ export class NavigationController {
         [boxMaxX, this.collisionMaxY, boxMaxZ],
         [boxMinX, this.collisionMaxY, boxMaxZ],
       ];
-      for (const [start, end] of edgePairs) {
-        edgePositions.set(corners[start], edgeOffset);
-        edgeOffset += 3;
-        edgePositions.set(corners[end], edgeOffset);
-        edgeOffset += 3;
-      }
+      edgePairs.forEach(([start, end], edgeIndex) => {
+        edgeStart.fromArray(corners[start]);
+        edgeEnd.fromArray(corners[end]);
+        edgeDirection.subVectors(edgeEnd, edgeStart);
+        const edgeLength = edgeDirection.length();
+        edgeInstance.position.addVectors(edgeStart, edgeEnd).multiplyScalar(0.5);
+        edgeInstance.quaternion.setFromUnitVectors(edgeUp, edgeDirection.normalize());
+        edgeInstance.scale.set(1, edgeLength, 1);
+        edgeInstance.updateMatrix();
+        edges.setMatrixAt(index * edgePairs.length + edgeIndex, edgeInstance.matrix);
+      });
     });
 
     boxes.instanceMatrix.needsUpdate = true;
+    boxes.renderOrder = 999;
+    edges.instanceMatrix.needsUpdate = true;
+    edges.renderOrder = 1001;
     this.collisionGroup.add(boxes);
-    const edgeGeometry = new THREE.BufferGeometry();
-    edgeGeometry.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
-    this.collisionGroup.add(new THREE.LineSegments(edgeGeometry, edgeMaterial));
+    this.collisionGroup.add(edges);
 
     this.collisionBoxesBuilt = true;
-    console.log(`[NavigationController] Built ${rectangles.length} collision boxes from navmesh obstacles.`);
+    console.log(`[NavigationController] Built ${pillarBoxes.length} pillar collision boxes from navmesh obstacles.`);
     return true;
   }
 

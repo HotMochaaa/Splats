@@ -1,7 +1,125 @@
 {
   "scene": "13th-floor",
-  "status": "pending_room_timestamps",
-  "notice": "Awaiting room names and timestamps from user. Old 325-frame positions cleared.",
-  "objects": [],
+  "status": "user_coordinate_locations",
+  "notice": "POI positions converted from user-provided camera coordinates and offsets.",
+  "objects": [
+    {
+      "id": "poi_squash_court",
+      "name": "Squash Court",
+      "label": "Squash Court",
+      "category": "Area",
+      "position": [-3.7, 1.3, 0.3],
+      "size": [2, 0, 2],
+      "views_count": 0
+    },
+    {
+      "id": "poi_balcony",
+      "name": "Balcony",
+      "label": "Balcony",
+      "category": "Area",
+      "position": [4.5, 1.3, -4.5],
+      "size": [1.5, 0, 1.5],
+      "views_count": 0
+    },
+    {
+      "id": "poi_lift_1",
+      "name": "Lift 1",
+      "label": "Lift 1",
+      "category": "Elevator",
+      "position": [0.5, 1.3, -6.2],
+      "size": [0.8, 0, 0.8],
+      "views_count": 0
+    },
+    {
+      "id": "poi_lift_2",
+      "name": "Lift 2",
+      "label": "Lift 2",
+      "category": "Elevator",
+      "position": [1.4, 1.3, -8.1],
+      "size": [0.8, 0, 0.8],
+      "views_count": 0
+    },
+    {
+      "id": "poi_lift_3",
+      "name": "Lift 3",
+      "label": "Lift 3",
+      "category": "Elevator",
+      "position": [2.4, 1.3, -10.3],
+      "size": [0.8, 0, 0.8],
+      "views_count": 0
+    },
+    {
+      "id": "poi_dustbin",
+      "name": "Dustbin",
+      "label": "Dustbin",
+      "category": "Fixture",
+      "position": [1.2, 1, -7.1],
+      "size": [0.3, 0.8, 0.3],
+      "views_count": 0
+    },
+    {
+      "id": "poi_fire_extinguisher_1",
+      "name": "Fire Extinguisher 1",
+      "label": "Fire Extinguisher 1",
+      "category": "Safety",
+      "position": [-1.3, 1.5, -2.5],
+      "size": [0.3, 0.8, 0.3],
+      "views_count": 0
+    },
+    {
+      "id": "poi_fire_extinguisher_2",
+      "name": "Fire Extinguisher 2",
+      "label": "Fire Extinguisher 2",
+      "category": "Safety",
+      "position": [-0.9, 1.5, -3.6],
+      "size": [0.3, 0.8, 0.3],
+      "views_count": 0
+    },
+    {
+      "id": "poi_fire_alarm_button",
+      "name": "Fire Alarm Button",
+      "label": "Fire Alarm Button",
+      "category": "Safety",
+      "position": [-0.7, 1.1, -3.8],
+      "size": [0.2, 0.2, 0.2],
+      "views_count": 0
+    },
+    {
+      "id": "poi_lv_shaft",
+      "name": "LV Shaft",
+      "label": "LV Shaft",
+      "category": "Infrastructure",
+      "position": [-1.5, 1.3, -2.1],
+      "size": [0.8, 2.5, 0.8],
+      "views_count": 0
+    },
+    {
+      "id": "poi_electrical_shaft",
+      "name": "Electrical Shaft",
+      "label": "Electrical Shaft",
+      "category": "Infrastructure",
+      "position": [0, 1.3, -1.9],
+      "size": [0.8, 2.5, 0.8],
+      "views_count": 0
+    },
+    {
+      "id": "poi_refuge_area",
+      "name": "Refuge Area",
+      "label": "Refuge Area",
+      "category": "Area",
+      "position": [6.5, 1.3, -11.9],
+      "size": [1.5, 0, 1.5],
+      "views_count": 0
+    },
+    {
+      "id": "poi_ceiling_fan",
+      "name": "Ceiling Fan",
+      "label": "Ceiling Fan",
+      "category": "Fixture",
+      "position": [-2.1, 2.8, 1.6],
+      "size": [0.6, 0.2, 0.6],
+      "views_count": 0
+    }
+  ],
   "pois": []
 }
