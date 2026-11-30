@@ -77,7 +77,10 @@ let angleLimitActive = false;
 const clock = new THREE.Clock();
 
 async function init() {
-  const selectedModel = urlParams.get('model') || (activeScene === '13th-floor' ? 'gate3' : 'default');
+  const requestedModel = urlParams.get('model') || (activeScene === '13th-floor' ? 'gate3' : 'default');
+  const selectedModel = activeScene === '13th-floor' && ['gate1', 'gate2'].includes(requestedModel)
+    ? 'gate3'
+    : requestedModel;
   if (hudModel) hudModel.textContent = `model: ${selectedModel.toUpperCase()}`;
   if (hudProgress) hudProgress.textContent = 'load: connecting...';
 
@@ -170,8 +173,6 @@ async function init() {
 
   const btn13thFloor = document.getElementById('btn-13th-floor');
   const btnV3dSuperclean = document.getElementById('btn-v3d-superclean');
-  const btnModelGate1 = document.getElementById('btn-model-gate1');
-  const btnModelGate2 = document.getElementById('btn-model-gate2');
   const btnModelGate3 = document.getElementById('btn-model-gate3');
   const btnOrbit = document.getElementById('btn-orbit');
   const btnWalk = document.getElementById('btn-walk');
@@ -182,34 +183,7 @@ async function init() {
   const btnPointsToggle = document.getElementById('btn-points-toggle');
   const btnReset = document.getElementById('btn-reset');
 
-  if (selectedModel === 'gate2') {
-    btnModelGate2?.classList.add('active');
-    btnModelGate1?.classList.remove('active');
-    btnModelGate3?.classList.remove('active');
-  } else if (selectedModel === 'gate1') {
-    btnModelGate1?.classList.add('active');
-    btnModelGate2?.classList.remove('active');
-    btnModelGate3?.classList.remove('active');
-  } else {
-    // Default to Gate 3 (ext)
-    btnModelGate3?.classList.add('active');
-    btnModelGate1?.classList.remove('active');
-    btnModelGate2?.classList.remove('active');
-  }
-
-  btnModelGate1?.addEventListener('click', () => {
-    const p = new URLSearchParams(window.location.search);
-    p.set('scene', '13th-floor');
-    p.set('model', 'gate1');
-    window.location.search = p.toString();
-  });
-
-  btnModelGate2?.addEventListener('click', () => {
-    const p = new URLSearchParams(window.location.search);
-    p.set('scene', '13th-floor');
-    p.set('model', 'gate2');
-    window.location.search = p.toString();
-  });
+  btnModelGate3?.classList.add('active');
 
   btnModelGate3?.addEventListener('click', () => {
     const p = new URLSearchParams(window.location.search);
