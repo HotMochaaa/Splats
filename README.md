@@ -1,4 +1,4 @@
-# NammaSpace — Round 1
+# NammaSpace — Round 2
 
 Intelligent spatial engine for **Round 1** of NammaSpace (Techfest, IIT Bombay):
 turn a standard smartphone capture of an indoor space into an interactive **3D
