@@ -24,14 +24,14 @@
   },
   "bounds": {
     "min": [
-      -3.88,
+      -6.0,
       0,
-      -13
+      -14.5
     ],
     "max": [
-      1.56,
+      7.5,
       3.5,
-      4.3
+      5.0
     ]
   },
   "spawn": {
@@ -53,11 +53,11 @@
     "sprintMultiplier": 2,
     "flyVertical": false
   },
-  "status": "GATE2_VERIFIED_ACTIVE",
-  "notice": "Rebuilt from verified aligned Gate 2 model.",
+  "status": "GATE3_EXTENDED_ACTIVE",
+  "notice": "Rebuilt from verified aligned Gate 3 extended model (916 cameras, 1.2M splats).",
   "assets": {
     "mesh": null,
-    "splat": "scene_gate2_aligned.ksplat",
+    "splat": "scene_gate3_aligned_v2.ksplat",
     "points": "points.ply"
   },
   "renderOptions": {

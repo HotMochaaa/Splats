@@ -14,19 +14,31 @@ export async function loadScene(sceneUrl, options = {}) {
   const debug = { splatCount: null, splatError: null, model: null, splatFile: null };
 
   const urlParams = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
-  const selectedModel = urlParams.get('model') || (config.id === '13th-floor' ? 'gate2' : null); // Default to gate2 (1.2M splats)
+  const selectedModel = urlParams.get('model') || (config.id === '13th-floor' ? 'gate3' : null); // Default to gate3 (1.2M splats, extended full route)
 
   const selectedFormat = urlParams.get('format') || 'ksplat'; // 'ksplat' by default (50.5 MB), or 'ply' if explicitly requested
   const ext = selectedFormat === 'ply' ? '.ply' : '.ksplat';
 
   const assets = { ...(config.assets || {}) };
   if (config.id === '13th-floor') {
-    if (selectedModel === 'gate1') {
-      assets.splat = `scene_gate1_aligned${ext}`;
-      debug.model = 'gate1';
-    } else {
+    if (selectedModel === 'gate2') {
       assets.splat = `scene_gate2_aligned${ext}`;
       debug.model = 'gate2';
+    } else if (selectedModel === 'gate1') {
+      assets.splat = `scene_gate1_aligned${ext}`;
+      debug.model = 'gate1';
+    } else if (selectedModel === 'gate3a' || selectedModel === 'gate3_alpha006' || selectedModel === 'variant_a') {
+      assets.splat = `scene_gate3_alpha006${ext}`;
+      debug.model = 'gate3a';
+    } else if (selectedModel === 'gate3b' || selectedModel === 'gate3_alpha010' || selectedModel === 'variant_b') {
+      assets.splat = `scene_gate3_alpha010${ext}`;
+      debug.model = 'gate3b';
+    } else if (selectedModel === 'gate3c' || selectedModel === 'gate3_alpha010_scale98' || selectedModel === 'variant_c') {
+      assets.splat = `scene_gate3_alpha010_scale98${ext}`;
+      debug.model = 'gate3c';
+    } else {
+      assets.splat = `scene_gate3_aligned_v2${ext}`;
+      debug.model = 'gate3';
     }
   }
   debug.splatFile = assets.splat;
@@ -58,19 +70,24 @@ export async function loadScene(sceneUrl, options = {}) {
     const renderOpts = config.renderOptions || {};
     const gpuAcceleratedSort = renderOpts.gpuAcceleratedSort ?? false;
     const alphaThreshold = renderOpts.splatAlphaRemovalThreshold ?? 1;
+    const hasShParam = urlParams.has('sh');
+    const shDegree = hasShParam ? parseInt(urlParams.get('sh'), 10) : undefined;
 
     try {
-      const dropIn = new GaussianSplats3D.DropInViewer({
+      const viewerOpts = {
         gpuAcceleratedSort: gpuAcceleratedSort,
         sharedMemoryForWorkers: false,
         optimizeSplatData: false,
-      });
+      };
+      if (hasShParam) viewerOpts.sphericalHarmonicsDegree = shDegree;
+
+      const dropIn = new GaussianSplats3D.DropInViewer(viewerOpts);
 
       if (options.onProgress) {
         options.onProgress(0, '0%');
       }
 
-      await dropIn.addSplatScene(baseUrl + assets.splat, {
+      const sceneOpts = {
         format: fmt,
         showLoadingUI: false,
         splatAlphaRemovalThreshold: alphaThreshold,
@@ -80,7 +97,10 @@ export async function loadScene(sceneUrl, options = {}) {
         onProgress: (percent, percentStr) => {
           if (options.onProgress) options.onProgress(percent, percentStr);
         }
-      });
+      };
+      if (hasShParam) sceneOpts.sphericalHarmonicsDegree = shDegree;
+
+      await dropIn.addSplatScene(baseUrl + assets.splat, sceneOpts);
 
       root.add(dropIn);
       const mesh = dropIn.splatMesh;
