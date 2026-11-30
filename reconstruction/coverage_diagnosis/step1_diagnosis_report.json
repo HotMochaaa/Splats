@@ -1,0 +1,48 @@
+{
+  "video_1": {
+    "extracted_10fps": 989,
+    "curated": 248,
+    "dropped_blur": 741,
+    "registered_in_model": 247,
+    "duration_sec": 98.9
+  },
+  "video_2": {
+    "extracted_10fps": 1842,
+    "curated": 400,
+    "dropped_blur": 1199,
+    "dropped_160s_pedestrian": 243,
+    "registered_in_model": 400,
+    "duration_sec": 184.2,
+    "stop_point": {
+      "last_frame_name": "v2_0400.jpg",
+      "raw_frame": "frame_01598.webp",
+      "timestamp_sec": 159.7,
+      "world_coords": [
+        4.51949290500919,
+        1.2894895577271788,
+        -12.25476252904825
+      ]
+    }
+  },
+  "failure_classification": {
+    "primary_cause": "Class A (Frames never used)",
+    "explanation": "curate_13th_floor.py line 42 deliberately sliced v2_files[:1599], completely discarding the final 24.2 seconds (frames 1600-1842, 243 frames) of Video 2. These frames were never passed to feature extraction, matching, or reconstruction.",
+    "secondary_factors": {
+      "Class_B_used_failed_to_register": false,
+      "Class_B_evidence": "In sparse/2, 749 of 750 curated frames registered successfully (99.87% registration rate). Only 1 frame (v1_0143.jpg) failed.",
+      "Class_C_registered_few_points_fog": false,
+      "Class_C_evidence": "Up to 159.8s, registered cameras observed an average of 1907.0 sparse 3D points. The bright gallery segment never had frames in the model to evaluate.",
+      "Class_D_hidden_by_viewer": false,
+      "Class_D_evidence": "Gaussians beyond last camera: 49862 (4.16%). Gaussians beyond viewer box min Z (-13.0): 25820 (2.15%). The Gaussians terminate naturally where the camera path ends."
+    }
+  },
+  "colmap_build_and_performance": {
+    "is_cuda_build": false,
+    "build_string": "COLMAP 4.2.0 (Commit be5e291 on 2026-08-31 without GPU support)",
+    "current_750_frames_exhaustive_time_sec": 1720,
+    "pairs_current_750": 280875,
+    "pairs_1500_exhaustive": 1124250,
+    "exhaustive_1500_predicted_time_hours": 1.912386886218662,
+    "sequential_1500_predicted_time_minutes": 3.0618602581219405
+  }
+}

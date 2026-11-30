@@ -75,7 +75,7 @@ let angleLimitActive = false;
 const clock = new THREE.Clock();
 
 async function init() {
-  const selectedModel = urlParams.get('model') || (activeScene === '13th-floor' ? 'gate2' : 'default');
+  const selectedModel = urlParams.get('model') || (activeScene === '13th-floor' ? 'gate3' : 'default');
   if (hudModel) hudModel.textContent = `model: ${selectedModel.toUpperCase()}`;
   if (hudProgress) hudProgress.textContent = 'load: connecting...';
 
@@ -133,12 +133,14 @@ async function init() {
   }
 
   fpControls = new FirstPersonControls(camera, renderer.domElement, config);
+  window._fpControls = fpControls;
   scene.add(fpControls.object);
 
   const btn13thFloor = document.getElementById('btn-13th-floor');
   const btnV3dSuperclean = document.getElementById('btn-v3d-superclean');
   const btnModelGate1 = document.getElementById('btn-model-gate1');
   const btnModelGate2 = document.getElementById('btn-model-gate2');
+  const btnModelGate3 = document.getElementById('btn-model-gate3');
   const btnOrbit = document.getElementById('btn-orbit');
   const btnWalk = document.getElementById('btn-walk');
   const btnDebugNav = document.getElementById('btn-debug-nav');
@@ -150,8 +152,15 @@ async function init() {
   if (selectedModel === 'gate2') {
     btnModelGate2?.classList.add('active');
     btnModelGate1?.classList.remove('active');
-  } else {
+    btnModelGate3?.classList.remove('active');
+  } else if (selectedModel === 'gate1') {
     btnModelGate1?.classList.add('active');
+    btnModelGate2?.classList.remove('active');
+    btnModelGate3?.classList.remove('active');
+  } else {
+    // Default to Gate 3 (ext)
+    btnModelGate3?.classList.add('active');
+    btnModelGate1?.classList.remove('active');
     btnModelGate2?.classList.remove('active');
   }
 
@@ -166,6 +175,13 @@ async function init() {
     const p = new URLSearchParams(window.location.search);
     p.set('scene', '13th-floor');
     p.set('model', 'gate2');
+    window.location.search = p.toString();
+  });
+
+  btnModelGate3?.addEventListener('click', () => {
+    const p = new URLSearchParams(window.location.search);
+    p.set('scene', '13th-floor');
+    p.set('model', 'gate3');
     window.location.search = p.toString();
   });
 
@@ -207,7 +223,7 @@ async function init() {
   }
 
   btn13thFloor?.addEventListener('click', () => {
-    window.location.search = '?scene=13th-floor&model=' + (urlParams.get('model') || 'gate2');
+    window.location.search = '?scene=13th-floor&model=' + (urlParams.get('model') || 'gate3');
   });
 
   if (activeScene === 'custom-video-v3D') {

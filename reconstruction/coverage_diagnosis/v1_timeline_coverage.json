@@ -1,0 +1,992 @@
+[
+  {
+    "second": 0,
+    "time_range": "00:00 - 00:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 5256
+  },
+  {
+    "second": 1,
+    "time_range": "01:00 - 01:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3759
+  },
+  {
+    "second": 2,
+    "time_range": "02:00 - 02:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3354
+  },
+  {
+    "second": 3,
+    "time_range": "03:00 - 03:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4246
+  },
+  {
+    "second": 4,
+    "time_range": "04:00 - 04:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 2080
+  },
+  {
+    "second": 5,
+    "time_range": "05:00 - 05:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2446
+  },
+  {
+    "second": 6,
+    "time_range": "06:00 - 06:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2248
+  },
+  {
+    "second": 7,
+    "time_range": "07:00 - 07:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4001
+  },
+  {
+    "second": 8,
+    "time_range": "08:00 - 08:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 2770
+  },
+  {
+    "second": 9,
+    "time_range": "09:00 - 09:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1810
+  },
+  {
+    "second": 10,
+    "time_range": "10:00 - 10:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4024
+  },
+  {
+    "second": 11,
+    "time_range": "11:00 - 11:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1746
+  },
+  {
+    "second": 12,
+    "time_range": "12:00 - 12:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1780
+  },
+  {
+    "second": 13,
+    "time_range": "13:00 - 13:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4438
+  },
+  {
+    "second": 14,
+    "time_range": "14:00 - 14:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1214
+  },
+  {
+    "second": 15,
+    "time_range": "15:00 - 15:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4926
+  },
+  {
+    "second": 16,
+    "time_range": "16:00 - 16:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1854
+  },
+  {
+    "second": 17,
+    "time_range": "17:00 - 17:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1046
+  },
+  {
+    "second": 18,
+    "time_range": "18:00 - 18:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2736
+  },
+  {
+    "second": 19,
+    "time_range": "19:00 - 19:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1424
+  },
+  {
+    "second": 20,
+    "time_range": "20:00 - 20:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 882
+  },
+  {
+    "second": 21,
+    "time_range": "21:00 - 21:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 2136
+  },
+  {
+    "second": 22,
+    "time_range": "22:00 - 22:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1973
+  },
+  {
+    "second": 23,
+    "time_range": "23:00 - 23:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1910
+  },
+  {
+    "second": 24,
+    "time_range": "24:00 - 24:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1825
+  },
+  {
+    "second": 25,
+    "time_range": "25:00 - 25:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1778
+  },
+  {
+    "second": 26,
+    "time_range": "26:00 - 26:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1899
+  },
+  {
+    "second": 27,
+    "time_range": "27:00 - 27:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4131
+  },
+  {
+    "second": 28,
+    "time_range": "28:00 - 28:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3487
+  },
+  {
+    "second": 29,
+    "time_range": "29:00 - 29:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2837
+  },
+  {
+    "second": 30,
+    "time_range": "30:00 - 30:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 5018
+  },
+  {
+    "second": 31,
+    "time_range": "31:00 - 31:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 4250
+  },
+  {
+    "second": 32,
+    "time_range": "32:00 - 32:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 5443
+  },
+  {
+    "second": 33,
+    "time_range": "33:00 - 33:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3594
+  },
+  {
+    "second": 34,
+    "time_range": "34:00 - 34:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3295
+  },
+  {
+    "second": 35,
+    "time_range": "35:00 - 35:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4289
+  },
+  {
+    "second": 36,
+    "time_range": "36:00 - 36:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4535
+  },
+  {
+    "second": 37,
+    "time_range": "37:00 - 37:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3479
+  },
+  {
+    "second": 38,
+    "time_range": "38:00 - 38:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1522
+  },
+  {
+    "second": 39,
+    "time_range": "39:00 - 39:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1201
+  },
+  {
+    "second": 40,
+    "time_range": "40:00 - 40:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 565
+  },
+  {
+    "second": 41,
+    "time_range": "41:00 - 41:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1718
+  },
+  {
+    "second": 42,
+    "time_range": "42:00 - 42:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1646
+  },
+  {
+    "second": 43,
+    "time_range": "43:00 - 43:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1851
+  },
+  {
+    "second": 44,
+    "time_range": "44:00 - 44:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3495
+  },
+  {
+    "second": 45,
+    "time_range": "45:00 - 45:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2564
+  },
+  {
+    "second": 46,
+    "time_range": "46:00 - 46:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2701
+  },
+  {
+    "second": 47,
+    "time_range": "47:00 - 47:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3524
+  },
+  {
+    "second": 48,
+    "time_range": "48:00 - 48:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3024
+  },
+  {
+    "second": 49,
+    "time_range": "49:00 - 49:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3626
+  },
+  {
+    "second": 50,
+    "time_range": "50:00 - 50:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3535
+  },
+  {
+    "second": 51,
+    "time_range": "51:00 - 51:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2972
+  },
+  {
+    "second": 52,
+    "time_range": "52:00 - 52:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3783
+  },
+  {
+    "second": 53,
+    "time_range": "53:00 - 53:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2159
+  },
+  {
+    "second": 54,
+    "time_range": "54:00 - 54:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1292
+  },
+  {
+    "second": 55,
+    "time_range": "55:00 - 55:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 506
+  },
+  {
+    "second": 56,
+    "time_range": "56:00 - 56:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 77
+  },
+  {
+    "second": 57,
+    "time_range": "57:00 - 57:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 87
+  },
+  {
+    "second": 58,
+    "time_range": "58:00 - 58:59",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 294
+  },
+  {
+    "second": 59,
+    "time_range": "59:00 - 59:59",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1715
+  },
+  {
+    "second": 60,
+    "time_range": "01:00 - 01:01",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3060
+  },
+  {
+    "second": 61,
+    "time_range": "01:01 - 01:02",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3846
+  },
+  {
+    "second": 62,
+    "time_range": "01:02 - 01:03",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2962
+  },
+  {
+    "second": 63,
+    "time_range": "01:03 - 01:04",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4091
+  },
+  {
+    "second": 64,
+    "time_range": "01:04 - 01:05",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3205
+  },
+  {
+    "second": 65,
+    "time_range": "01:05 - 01:06",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4539
+  },
+  {
+    "second": 66,
+    "time_range": "01:06 - 01:07",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 6409
+  },
+  {
+    "second": 67,
+    "time_range": "01:07 - 01:08",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3841
+  },
+  {
+    "second": 68,
+    "time_range": "01:08 - 01:09",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 3569
+  },
+  {
+    "second": 69,
+    "time_range": "01:09 - 01:10",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 683
+  },
+  {
+    "second": 70,
+    "time_range": "01:10 - 01:11",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2387
+  },
+  {
+    "second": 71,
+    "time_range": "01:11 - 01:12",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4799
+  },
+  {
+    "second": 72,
+    "time_range": "01:12 - 01:13",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 5058
+  },
+  {
+    "second": 73,
+    "time_range": "01:13 - 01:14",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 4726
+  },
+  {
+    "second": 74,
+    "time_range": "01:14 - 01:15",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 4931
+  },
+  {
+    "second": 75,
+    "time_range": "01:15 - 01:16",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 7001
+  },
+  {
+    "second": 76,
+    "time_range": "01:16 - 01:17",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 4340
+  },
+  {
+    "second": 77,
+    "time_range": "01:17 - 01:18",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 5584
+  },
+  {
+    "second": 78,
+    "time_range": "01:18 - 01:19",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4981
+  },
+  {
+    "second": 79,
+    "time_range": "01:19 - 01:20",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 2879
+  },
+  {
+    "second": 80,
+    "time_range": "01:20 - 01:21",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 2559
+  },
+  {
+    "second": 81,
+    "time_range": "01:21 - 01:22",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1648
+  },
+  {
+    "second": 82,
+    "time_range": "01:22 - 01:23",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1553
+  },
+  {
+    "second": 83,
+    "time_range": "01:23 - 01:24",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 709
+  },
+  {
+    "second": 84,
+    "time_range": "01:24 - 01:25",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 1559
+  },
+  {
+    "second": 85,
+    "time_range": "01:25 - 01:26",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 1124
+  },
+  {
+    "second": 86,
+    "time_range": "01:26 - 01:27",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 378
+  },
+  {
+    "second": 87,
+    "time_range": "01:27 - 01:28",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 2802
+  },
+  {
+    "second": 88,
+    "time_range": "01:28 - 01:29",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 2827
+  },
+  {
+    "second": 89,
+    "time_range": "01:29 - 01:30",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3588
+  },
+  {
+    "second": 90,
+    "time_range": "01:30 - 01:31",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4784
+  },
+  {
+    "second": 91,
+    "time_range": "01:31 - 01:32",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 4344
+  },
+  {
+    "second": 92,
+    "time_range": "01:32 - 01:33",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 4143
+  },
+  {
+    "second": 93,
+    "time_range": "01:33 - 01:34",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 5013
+  },
+  {
+    "second": 94,
+    "time_range": "01:34 - 01:35",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 5134
+  },
+  {
+    "second": 95,
+    "time_range": "01:35 - 01:36",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 3984
+  },
+  {
+    "second": 96,
+    "time_range": "01:36 - 01:37",
+    "extracted_10fps": 10,
+    "curated": 2,
+    "dropped_blur": 8,
+    "dropped_160s": 0,
+    "registered": 2,
+    "sparse_points_seen": 4148
+  },
+  {
+    "second": 97,
+    "time_range": "01:37 - 01:38",
+    "extracted_10fps": 10,
+    "curated": 3,
+    "dropped_blur": 7,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4727
+  },
+  {
+    "second": 98,
+    "time_range": "01:38 - 01:39",
+    "extracted_10fps": 9,
+    "curated": 3,
+    "dropped_blur": 6,
+    "dropped_160s": 0,
+    "registered": 3,
+    "sparse_points_seen": 4489
+  }
+]
