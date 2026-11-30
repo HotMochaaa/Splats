@@ -21,13 +21,7 @@ export async function loadScene(sceneUrl, options = {}) {
 
   const assets = { ...(config.assets || {}) };
   if (config.id === '13th-floor') {
-    if (selectedModel === 'gate2') {
-      assets.splat = `scene_gate2_aligned${ext}`;
-      debug.model = 'gate2';
-    } else if (selectedModel === 'gate1') {
-      assets.splat = `scene_gate1_aligned${ext}`;
-      debug.model = 'gate1';
-    } else if (selectedModel === 'gate3a' || selectedModel === 'gate3_alpha006' || selectedModel === 'variant_a') {
+    if (selectedModel === 'gate3a' || selectedModel === 'gate3_alpha006' || selectedModel === 'variant_a') {
       assets.splat = `scene_gate3_alpha006${ext}`;
       debug.model = 'gate3a';
     } else if (selectedModel === 'gate3b' || selectedModel === 'gate3_alpha010' || selectedModel === 'variant_b') {

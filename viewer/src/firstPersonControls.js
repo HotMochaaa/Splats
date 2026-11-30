@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 
-const MAX_COLLISION_RADIUS = 0.12;
+const MAX_COLLISION_RADIUS = 0.08;
 
 export class FirstPersonControls {
   constructor(camera, domElement, sceneConfig) {
