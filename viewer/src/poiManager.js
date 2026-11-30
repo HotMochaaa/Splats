@@ -11,6 +11,8 @@ export class POIManager {
     this.poiData = [];
     this.markers = [];
     this.searchQuery = '';
+    this.selectedPOIId = null;
+    this.minimap = null;
 
     this.zoneGroup = new THREE.Group();
     this.zoneGroup.name = 'poi-zone-polygons';
@@ -23,6 +25,11 @@ export class POIManager {
     this.config = config;
   }
 
+  setPOIs(pois) {
+    this.poiData = Array.isArray(pois) ? pois : [];
+    this.renderMarkers();
+  }
+
   async loadPOILabels(activeScene) {
     try {
       const url = `/scenes/${activeScene}/poi_labels.json`;
@@ -31,8 +38,7 @@ export class POIManager {
         const data = await res.json();
         console.log(`[POIManager] Loaded verified room POIs from ${url}`);
         if (data && data.objects) {
-          this.poiData = data.objects;
-          this.renderMarkers();
+          this.setPOIs(data.objects);
         }
       } else {
         console.log(`[POIManager] No custom POIs defined yet for ${activeScene}`);
@@ -64,13 +70,19 @@ export class POIManager {
     `;
 
     this.hudContainer.innerHTML = `
-      <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
+      <div style="font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
         <span>🏷️ Room POIs</span>
-        <span id="poi-count-tag" style="background:#3b82f6; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; font-weight: 600;">0 POIs</span>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span id="poi-count-tag" style="background:#3b82f6; color:#fff; font-size:10px; padding:1px 6px; border-radius:10px; font-weight: 600;">0 POIs</span>
+          <button id="poi-list-toggle" type="button" aria-label="Hide POI list" aria-expanded="true"
+            style="background:#222a35; border:1px solid #3c4856; color:#d0dae5; padding:2px 6px; border-radius:4px; font-size:10px; cursor:pointer;">Hide</button>
+        </div>
       </div>
-      <div style="font-size: 10px; color: #38bdf8; margin-bottom: 6px; font-weight: 500;">🧭 Click room to navigate</div>
+      <div id="poi-panel-content">
+      <div style="font-size: 10px; color: #38bdf8; margin-bottom: 6px; font-weight: 500;">🧭 Select a POI to show route guidance</div>
       <div id="poi-results-list" style="max-height: 190px; overflow-y: auto; font-size: 11px; scrollbar-width: thin;">
         <div style="color: #94a3b8; font-style: italic;">Awaiting room definitions...</div>
+      </div>
       </div>
     `;
 
@@ -78,6 +90,21 @@ export class POIManager {
 
     this.resultsList = document.getElementById('poi-results-list');
     this.countTag = document.getElementById('poi-count-tag');
+    this.poiPanelContent = document.getElementById('poi-panel-content');
+    this.poiListToggle = document.getElementById('poi-list-toggle');
+    this.resultsList.addEventListener('click', (event) => {
+      const row = event.target.closest('.poi-list-item');
+      if (!row || !this.resultsList.contains(row)) return;
+      const found = this.poiData.find((item) => item.id === row.getAttribute('data-id'));
+      if (found) this.selectPOI(found);
+    });
+    this.poiListToggle.addEventListener('click', () => {
+      const expanded = this.poiListToggle.getAttribute('aria-expanded') === 'true';
+      this.poiPanelContent.hidden = expanded;
+      this.poiListToggle.setAttribute('aria-expanded', String(!expanded));
+      this.poiListToggle.setAttribute('aria-label', `${expanded ? 'Show' : 'Hide'} POI list`);
+      this.poiListToggle.textContent = expanded ? 'Show' : 'Hide';
+    });
 
     this.markerOverlay = document.createElement('div');
     this.markerOverlay.style.cssText = `
@@ -197,6 +224,7 @@ export class POIManager {
       });
     });
 
+    this.minimap?.setPOIs(this.poiData);
     this.updateResultsList();
   }
 
@@ -218,7 +246,7 @@ export class POIManager {
         justify-content: space-between;
         align-items: center;
         margin-bottom: 2px;
-        background: rgba(255,255,255,0.05);
+        background: ${item.id === this.selectedPOIId ? 'rgba(59, 130, 246, 0.3)' : 'rgba(255,255,255,0.05)'};
         transition: background 0.15s ease;
       ">
         <span style="font-weight:500;">📌 ${item.label}</span>
@@ -231,12 +259,8 @@ export class POIManager {
         row.style.background = 'rgba(59, 130, 246, 0.2)';
       });
       row.addEventListener('mouseleave', () => {
-        row.style.background = 'rgba(255,255,255,0.05)';
-      });
-      row.addEventListener('click', () => {
-        const id = row.getAttribute('data-id');
-        const found = this.poiData.find(d => d.id === id);
-        if (found) this.focusOnPOI(found);
+        const selected = row.getAttribute('data-id') === this.selectedPOIId;
+        row.style.background = selected ? 'rgba(59, 130, 246, 0.3)' : 'rgba(255,255,255,0.05)';
       });
     });
   }
@@ -257,15 +281,25 @@ export class POIManager {
     this.orbitControls = orbitControls;
   }
 
+  setMinimap(minimap) {
+    this.minimap = minimap;
+    this.minimap?.setPOIs(this.poiData);
+  }
+
   setNavigationController(navController) {
     this.navController = navController;
   }
 
+  selectPOI(item) {
+    this.selectedPOIId = item.id;
+    this.minimap?.setRoute([], item.id);
+    this.navController?.navigateToPOI(item);
+    this.updateResultsList();
+  }
+
   focusOnPOI(item) {
     console.log(`[POIManager] Focusing on ${item.label} at`, item.position);
-    if (this.navController) {
-      this.navController.navigateToPOI(item);
-    }
+    this.selectPOI(item);
     const targetPos = new THREE.Vector3(...item.position);
 
     const sizeMax = item.size ? Math.max(...item.size) : 0.8;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 
+const MAX_COLLISION_RADIUS = 0.12;
+
 export class FirstPersonControls {
   constructor(camera, domElement, sceneConfig) {
     this.camera = camera;
@@ -27,6 +29,8 @@ export class FirstPersonControls {
     this._velocity = new THREE.Vector3();
     this._forward = new THREE.Vector3();
     this._right = new THREE.Vector3();
+    this.navGrid = null;
+    this.voxelGrid = null;
 
     this._onKeyDown = (e) => this._setKey(e.code, true, e);
     this._onKeyUp = (e) => this._setKey(e.code, false);
@@ -43,6 +47,219 @@ export class FirstPersonControls {
   onLockChange(lockedCb, unlockedCb) {
     this.controls.addEventListener('lock', lockedCb);
     this.controls.addEventListener('unlock', unlockedCb);
+  }
+
+  setNavMesh(navData) {
+    const meta = navData?.metadata;
+    const grid = navData?.grid_rle;
+    const obstacles = navData?.obstacle_cells;
+    const width = meta?.width;
+    const height = meta?.height;
+    const cellSize = meta?.cell_size;
+
+    if (!Array.isArray(grid) || !Number.isInteger(width) || !Number.isInteger(height)
+      || grid.length !== height || grid.some((row) => !Array.isArray(row) || row.length !== width)
+      || !Array.isArray(obstacles) || obstacles.some((cell) => !Array.isArray(cell)
+        || !Number.isFinite(cell[0]) || !Number.isFinite(cell[1]))
+      || !Number.isFinite(meta.min_x) || !Number.isFinite(meta.min_z)
+      || !Number.isFinite(cellSize) || cellSize <= 0) {
+      throw new Error('[FirstPersonControls] NavMesh has no valid walkability grid.');
+    }
+
+    const agentRadius = Number.isFinite(meta.agent_radius) && meta.agent_radius > 0
+      ? meta.agent_radius
+      : MAX_COLLISION_RADIUS;
+    const collisionRadius = Math.min(agentRadius, MAX_COLLISION_RADIUS);
+    const buildObstacleMask = (radius) => {
+      const mask = new Uint8Array(width * height);
+      const radiusCells = Math.ceil(radius / cellSize);
+      for (const [worldX, worldZ] of obstacles) {
+        const baseX = Math.floor((worldX - meta.min_x) / cellSize);
+        const baseZ = Math.floor((worldZ - meta.min_z) / cellSize);
+        for (let dz = -radiusCells; dz <= radiusCells; dz++) {
+          for (let dx = -radiusCells; dx <= radiusCells; dx++) {
+            const x = baseX + dx;
+            const z = baseZ + dz;
+            const centerX = meta.min_x + (x + 0.5) * cellSize;
+            const centerZ = meta.min_z + (z + 0.5) * cellSize;
+            const distanceX = centerX - worldX;
+            const distanceZ = centerZ - worldZ;
+            if (distanceX * distanceX + distanceZ * distanceZ > radius * radius) continue;
+            if (x >= 0 && x < width && z >= 0 && z < height) {
+              mask[z * width + x] = 1;
+            }
+          }
+        }
+      }
+      return mask;
+    };
+
+    const originalObstacleMask = buildObstacleMask(agentRadius);
+    const obstacleMask = buildObstacleMask(collisionRadius);
+    const collisionGrid = new Uint8Array(width * height);
+    for (let z = 0; z < height; z++) {
+      for (let x = 0; x < width; x++) {
+        const index = z * width + x;
+        if (grid[z][x] === 1 || (originalObstacleMask[index] && !obstacleMask[index])) {
+          collisionGrid[index] = 1;
+        }
+      }
+    }
+
+    this.navGrid = {
+      grid: collisionGrid,
+      obstacleMask,
+      width,
+      height,
+      minX: meta.min_x,
+      minZ: meta.min_z,
+      cellSize,
+      collisionRadius,
+    };
+  }
+
+  setCollisionVolume(collisionData) {
+    const meta = collisionData?.metadata;
+    const origin = meta?.origin;
+    const { width, height, depth, cell_size: cellSize } = meta || {};
+    if (!Array.isArray(origin) || origin.length !== 3 || origin.some((value) => !Number.isFinite(value))
+      || !Number.isInteger(width) || width <= 0
+      || !Number.isInteger(height) || height <= 0
+      || !Number.isInteger(depth) || depth <= 0
+      || !Number.isFinite(cellSize) || cellSize <= 0
+      || !Number.isFinite(meta.collision_radius) || meta.collision_radius <= 0
+      || !Number.isInteger(meta.blocked_count) || meta.blocked_count <= 0
+      || meta.encoding !== 'base64-lsb-bitset'
+      || typeof collisionData.blocked_bitset !== 'string') {
+      throw new Error('[FirstPersonControls] Collision volume has invalid metadata.');
+    }
+
+    const voxelCount = width * height * depth;
+    const decoded = atob(collisionData.blocked_bitset);
+    if (decoded.length !== Math.ceil(voxelCount / 8)) {
+      throw new Error('[FirstPersonControls] Collision volume bitset has an invalid length.');
+    }
+    const blocked = new Uint8Array(voxelCount);
+    let blockedCount = 0;
+    for (let index = 0; index < voxelCount; index++) {
+      blocked[index] = (decoded.charCodeAt(index >> 3) >> (index & 7)) & 1;
+      blockedCount += blocked[index];
+    }
+    if (blockedCount !== meta.blocked_count) {
+      throw new Error('[FirstPersonControls] Collision volume blocked count does not match its metadata.');
+    }
+
+    this.voxelGrid = {
+      blocked,
+      width,
+      height,
+      depth,
+      minX: origin[0],
+      minY: origin[1],
+      minZ: origin[2],
+      cellSize,
+      collisionRadius: meta.collision_radius,
+    };
+  }
+
+  _isNavCellWalkable(x, z) {
+    const { grid, width, height, minX, minZ, cellSize } = this.navGrid;
+    const gx = Math.floor((x - minX) / cellSize);
+    const gz = Math.floor((z - minZ) / cellSize);
+    return gx >= 0 && gx < width && gz >= 0 && gz < height && grid[gz * width + gx] === 1;
+  }
+
+  _moveWithNavMesh(deltaX, deltaZ) {
+    const maxStep = this.navGrid.cellSize * 0.5;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / maxStep));
+    const stepX = deltaX / steps;
+    const stepZ = deltaZ / steps;
+
+    for (let i = 0; i < steps; i++) {
+      if (stepX !== 0) {
+        const nextX = THREE.MathUtils.clamp(this.camera.position.x + stepX, this.min.x, this.max.x);
+        if (this._isNavCellWalkable(nextX, this.camera.position.z)) {
+          this.camera.position.x = nextX;
+        } else {
+          this._velocity.x = 0;
+        }
+      }
+
+      if (stepZ !== 0) {
+        const nextZ = THREE.MathUtils.clamp(this.camera.position.z + stepZ, this.min.z, this.max.z);
+        if (this._isNavCellWalkable(this.camera.position.x, nextZ)) {
+          this.camera.position.z = nextZ;
+        } else {
+          this._velocity.z = 0;
+        }
+      }
+    }
+  }
+
+  _isVoxelCellBlocked(x, y, z) {
+    const { blocked, width, height, depth, minX, minY, minZ, cellSize } = this.voxelGrid;
+    const gx = Math.floor((x - minX) / cellSize);
+    const gy = Math.floor((y - minY) / cellSize);
+    const gz = Math.floor((z - minZ) / cellSize);
+    if (gx < 0 || gx >= width || gy < 0 || gy >= height || gz < 0 || gz >= depth) return true;
+    return blocked[(gy * depth + gz) * width + gx] === 1;
+  }
+
+  _moveWithVoxelGrid(deltaX, deltaZ) {
+    const maxStep = this.voxelGrid.cellSize * 0.5;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / maxStep));
+    const stepX = deltaX / steps;
+    const stepZ = deltaZ / steps;
+
+    for (let i = 0; i < steps; i++) {
+      if (stepX !== 0) {
+        const nextX = THREE.MathUtils.clamp(this.camera.position.x + stepX, this.min.x, this.max.x);
+        if (!this._isVoxelCellBlocked(nextX, this.camera.position.y, this.camera.position.z)) {
+          this.camera.position.x = nextX;
+        } else {
+          this._velocity.x = 0;
+        }
+      }
+
+      if (stepZ !== 0) {
+        const nextZ = THREE.MathUtils.clamp(this.camera.position.z + stepZ, this.min.z, this.max.z);
+        if (!this._isVoxelCellBlocked(this.camera.position.x, this.camera.position.y, nextZ)) {
+          this.camera.position.z = nextZ;
+        } else {
+          this._velocity.z = 0;
+        }
+      }
+    }
+  }
+
+  _moveVerticalWithVoxelGrid(deltaY) {
+    const nextY = THREE.MathUtils.clamp(this.camera.position.y + deltaY, this.min.y, this.max.y);
+    const maxStep = this.voxelGrid.cellSize * 0.5;
+    const steps = Math.max(1, Math.ceil(Math.abs(nextY - this.camera.position.y) / maxStep));
+    const stepY = (nextY - this.camera.position.y) / steps;
+
+    for (let i = 0; i < steps; i++) {
+      const candidateY = this.camera.position.y + stepY;
+      if (!this._isVoxelCellBlocked(this.camera.position.x, candidateY, this.camera.position.z)) {
+        this.camera.position.y = candidateY;
+      } else {
+        this._velocity.y = 0;
+        break;
+      }
+    }
+  }
+
+  moveHorizontal(deltaX, deltaZ) {
+    const nextX = THREE.MathUtils.clamp(this.camera.position.x + deltaX, this.min.x, this.max.x);
+    const nextZ = THREE.MathUtils.clamp(this.camera.position.z + deltaZ, this.min.z, this.max.z);
+    if (this.voxelGrid) {
+      this._moveWithVoxelGrid(nextX - this.camera.position.x, nextZ - this.camera.position.z);
+    } else if (this.navGrid && !this.flyVertical) {
+      this._moveWithNavMesh(nextX - this.camera.position.x, nextZ - this.camera.position.z);
+    } else {
+      this.camera.position.x = nextX;
+      this.camera.position.z = nextZ;
+    }
   }
 
   _setKey(code, isDown, event) {
@@ -92,15 +309,18 @@ export class FirstPersonControls {
     this._velocity.x += (wish.x - this._velocity.x) * t;
     this._velocity.z += (wish.z - this._velocity.z) * t;
     this._velocity.y += (wishY - this._velocity.y) * t;
-    this.camera.position.addScaledVector(this._velocity, dt);
+    if (this.voxelGrid) {
+      this._moveVerticalWithVoxelGrid(this._velocity.y * dt);
+    } else {
+      this.camera.position.y += this._velocity.y * dt;
+    }
+    this.moveHorizontal(this._velocity.x * dt, this._velocity.z * dt);
 
     if (!this.flyVertical) {
       this.camera.position.y = this.eyeHeight;
     } else {
       this.camera.position.y = THREE.MathUtils.clamp(this.camera.position.y, this.min.y, this.max.y);
     }
-    this.camera.position.x = THREE.MathUtils.clamp(this.camera.position.x, this.min.x, this.max.x);
-    this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, this.min.z, this.max.z);
 
     if (this.limitLookUp) {
       const maxUp = Math.PI * 0.28;

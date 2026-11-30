@@ -1,5 +1,190 @@
 import * as THREE from 'three';
 
+const ROUTE_DIRECTIONS = [
+  [-1, -1, Math.SQRT2], [0, -1, 1], [1, -1, Math.SQRT2],
+  [-1, 0, 1], [1, 0, 1],
+  [-1, 1, Math.SQRT2], [0, 1, 1], [1, 1, Math.SQRT2],
+];
+
+class MinPriorityQueue {
+  constructor() {
+    this.items = [];
+  }
+
+  push(index, priority) {
+    const item = { index, priority };
+    this.items.push(item);
+    let child = this.items.length - 1;
+    while (child > 0) {
+      const parent = Math.floor((child - 1) / 2);
+      if (this.items[parent].priority <= priority) break;
+      this.items[child] = this.items[parent];
+      child = parent;
+    }
+    this.items[child] = item;
+  }
+
+  pop() {
+    if (!this.items.length) return null;
+    const first = this.items[0];
+    const last = this.items.pop();
+    if (this.items.length) {
+      let parent = 0;
+      while (true) {
+        const left = parent * 2 + 1;
+        const right = left + 1;
+        if (left >= this.items.length) break;
+        const child = right < this.items.length
+          && this.items[right].priority < this.items[left].priority ? right : left;
+        if (this.items[child].priority >= last.priority) break;
+        this.items[parent] = this.items[child];
+        parent = child;
+      }
+      this.items[parent] = last;
+    }
+    return first;
+  }
+}
+
+function findNearestWalkableCell(grid, worldX, worldZ, maxDistance) {
+  const originX = Math.floor((worldX - grid.minX) / grid.cellSize);
+  const originZ = Math.floor((worldZ - grid.minZ) / grid.cellSize);
+  const radius = Math.ceil(maxDistance / grid.cellSize);
+  let nearest = null;
+  let nearestDistanceSq = maxDistance * maxDistance;
+
+  for (let dz = -radius; dz <= radius; dz++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const x = originX + dx;
+      const z = originZ + dz;
+      if (x < 0 || x >= grid.width || z < 0 || z >= grid.height || !grid.isWalkable(x, z)) continue;
+      const centerX = grid.minX + (x + 0.5) * grid.cellSize;
+      const centerZ = grid.minZ + (z + 0.5) * grid.cellSize;
+      const distanceSq = (centerX - worldX) ** 2 + (centerZ - worldZ) ** 2;
+      if (distanceSq <= nearestDistanceSq) {
+        nearestDistanceSq = distanceSq;
+        nearest = { x, z };
+      }
+    }
+  }
+  return nearest;
+}
+
+function findGridRoute(grid, startX, startZ, targetX, targetZ, targetRadius) {
+  const start = findNearestWalkableCell(grid, startX, startZ, Math.max(grid.cellSize * 2, 0.75));
+  const goal = findNearestWalkableCell(grid, targetX, targetZ, targetRadius);
+  if (!start || !goal) return null;
+
+  const total = grid.width * grid.height;
+  const startIndex = start.z * grid.width + start.x;
+  const goalIndex = goal.z * grid.width + goal.x;
+  const distances = new Float64Array(total);
+  distances.fill(Infinity);
+  const parents = new Int32Array(total);
+  parents.fill(-1);
+  const closed = new Uint8Array(total);
+  const open = new MinPriorityQueue();
+  distances[startIndex] = 0;
+  parents[startIndex] = startIndex;
+
+  const heuristic = (x, z) => {
+    const dx = Math.abs(goal.x - x);
+    const dz = Math.abs(goal.z - z);
+    return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz);
+  };
+  const canWalk = (x, z) => x >= 0 && x < grid.width && z >= 0 && z < grid.height
+    && grid.isWalkable(x, z);
+  open.push(startIndex, heuristic(start.x, start.z));
+
+  while (open.items.length) {
+    const current = open.pop();
+    if (closed[current.index]) continue;
+    if (current.index === goalIndex) break;
+    closed[current.index] = 1;
+    const x = current.index % grid.width;
+    const z = Math.floor(current.index / grid.width);
+
+    for (const [dx, dz, stepCost] of ROUTE_DIRECTIONS) {
+      const nextX = x + dx;
+      const nextZ = z + dz;
+      if (!canWalk(nextX, nextZ)) continue;
+      if (dx !== 0 && dz !== 0 && (!canWalk(x + dx, z) || !canWalk(x, z + dz))) continue;
+      const nextIndex = nextZ * grid.width + nextX;
+      if (closed[nextIndex]) continue;
+      const nextDistance = distances[current.index] + stepCost;
+      if (nextDistance >= distances[nextIndex]) continue;
+      distances[nextIndex] = nextDistance;
+      parents[nextIndex] = current.index;
+      open.push(nextIndex, nextDistance + heuristic(nextX, nextZ));
+    }
+  }
+
+  if (parents[goalIndex] < 0) return null;
+  const cells = [];
+  for (let index = goalIndex; index !== startIndex; index = parents[index]) {
+    if (index < 0 || parents[index] < 0) return null;
+    cells.push({ x: index % grid.width, z: Math.floor(index / grid.width) });
+  }
+  cells.push(start);
+  cells.reverse();
+
+  const simplified = [cells[0]];
+  for (let index = 1; index < cells.length - 1; index++) {
+    const previous = cells[index - 1];
+    const current = cells[index];
+    const next = cells[index + 1];
+    const incomingX = Math.sign(current.x - previous.x);
+    const incomingZ = Math.sign(current.z - previous.z);
+    const outgoingX = Math.sign(next.x - current.x);
+    const outgoingZ = Math.sign(next.z - current.z);
+    if (incomingX !== outgoingX || incomingZ !== outgoingZ) simplified.push(current);
+  }
+  if (cells.length > 1) simplified.push(cells[cells.length - 1]);
+
+  return {
+    points: simplified.map(({ x, z }) => [
+      grid.minX + (x + 0.5) * grid.cellSize,
+      grid.minZ + (z + 0.5) * grid.cellSize,
+    ]),
+    path: cells.map(({ x, z }) => [
+      grid.minX + (x + 0.5) * grid.cellSize,
+      grid.minZ + (z + 0.5) * grid.cellSize,
+    ]),
+    distance: distances[goalIndex] * grid.cellSize,
+  };
+}
+
+function createRouteRibbonGeometry(waypoints, width) {
+  const positions = [];
+  const indices = [];
+  const halfWidth = width / 2;
+
+  for (let index = 1; index < waypoints.length; index++) {
+    const start = waypoints[index - 1];
+    const end = waypoints[index];
+    const deltaX = end.x - start.x;
+    const deltaZ = end.z - start.z;
+    const length = Math.hypot(deltaX, deltaZ);
+    if (length < 0.0001) continue;
+
+    const sideX = deltaZ / length * halfWidth;
+    const sideZ = -deltaX / length * halfWidth;
+    const baseIndex = positions.length / 3;
+    positions.push(
+      start.x + sideX, start.y, start.z + sideZ,
+      start.x - sideX, start.y, start.z - sideZ,
+      end.x + sideX, end.y, end.z + sideZ,
+      end.x - sideX, end.y, end.z - sideZ,
+    );
+    indices.push(baseIndex, baseIndex + 1, baseIndex + 2, baseIndex + 2, baseIndex + 1, baseIndex + 3);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
 export class NavigationController {
   constructor(scene, camera, orbitControls, fpControls = null) {
     this.scene = scene;
@@ -13,24 +198,243 @@ export class NavigationController {
     this.waypoints = [];
     this.isAutoWalking = false;
     this.autoWalkIndex = 0;
-    this.autoWalkSpeed = 1.6; // m/s
+    this.autoWalkSpeed = 1.2;
+    this.autoWalkAcceleration = 2.4;
+    this.autoWalkDeceleration = 3.2;
+    this.autoWalkTurnRate = 5;
+    this.autoWalkCurrentSpeed = 0;
+    this.autoWalkYaw = 0;
+    this.autoWalkHeight = 0;
+    this.autoWalkLookTarget = new THREE.Vector3();
     this.pulseTime = 0;
+    this.minimap = null;
+    this.activePOI = null;
+    this.routePoints = [];
+    this.guidanceIndex = 1;
+    this.guidanceAdvanceRadius = 0.2;
+    this.routeRenderY = 0.04;
 
     this.navGroup = new THREE.Group();
     this.navGroup.name = 'navigation-layer';
     this.scene.add(this.navGroup);
+
+    this.guidanceGroup = new THREE.Group();
+    this.guidanceGroup.name = 'navigation-guidance-arrow';
+    this.guidanceGroup.visible = false;
+    this.scene.add(this.guidanceGroup);
+    this.guidanceArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(),
+      0.8,
+      0x2563eb,
+      0.28,
+      0.18,
+    );
+    this.guidanceGroup.add(this.guidanceArrow);
 
     this.debugGroup = new THREE.Group();
     this.debugGroup.name = 'debug-navmesh-layer';
     this.debugGroup.visible = false;
     this.scene.add(this.debugGroup);
 
+    this.collisionGroup = new THREE.Group();
+    this.collisionGroup.name = 'collision-boxes-layer';
+    this.collisionGroup.visible = false;
+    this.scene.add(this.collisionGroup);
+    this.collisionBoxesBuilt = false;
+    this.collisionMinY = 0;
+    this.collisionMaxY = 3;
+
     this.initUI();
+  }
+
+  setCollisionBounds(bounds) {
+    const minY = bounds?.min?.[1];
+    const maxY = bounds?.max?.[1];
+    if (Number.isFinite(minY) && Number.isFinite(maxY) && maxY > minY) {
+      this.collisionMinY = minY;
+      this.collisionMaxY = maxY;
+    }
   }
 
   toggleDebugOverlay(enabled) {
     this.debugGroup.visible = enabled;
     console.log('[NavigationController] Debug Nav overlay:', enabled ? 'ENABLED' : 'DISABLED');
+  }
+
+  toggleCollisionBoxes(enabled) {
+    if (enabled && !this.collisionBoxesBuilt && !this.buildCollisionBoxes()) return false;
+    this.collisionGroup.visible = enabled;
+    console.log('[NavigationController] Collision boxes:', enabled ? 'ENABLED' : 'DISABLED');
+    return true;
+  }
+
+  buildCollisionBoxes() {
+    const meta = this.navData?.metadata;
+    const obstacles = this.navData?.obstacle_cells;
+    const navGrid = this.fpControls?.navGrid;
+    if (!meta || !Array.isArray(obstacles) || !navGrid) {
+      console.warn('[NavigationController] Cannot build collision boxes: navmesh obstacle data is missing.');
+      return false;
+    }
+
+    const { width, height, min_x: minX, min_z: minZ, cell_size: cellSize } = meta;
+    const validGrid = Number.isInteger(width) && Number.isInteger(height)
+      && navGrid.width === width && navGrid.height === height
+      && navGrid.obstacleMask?.length === width * height
+      && Number.isFinite(minX) && Number.isFinite(minZ)
+      && Number.isFinite(cellSize) && cellSize > 0;
+    if (!validGrid) {
+      console.warn('[NavigationController] Cannot build collision boxes: navmesh grid is invalid.');
+      return false;
+    }
+
+    const collisionMask = new Uint8Array(width * height);
+    for (let index = 0; index < collisionMask.length; index++) {
+      if (navGrid.obstacleMask[index] && !navGrid.grid[index]) collisionMask[index] = 1;
+    }
+
+    const rectangles = [];
+    const visited = new Uint8Array(collisionMask.length);
+    const compactComponentFillRatio = 0.45;
+    for (let start = 0; start < collisionMask.length; start++) {
+      if (!collisionMask[start] || visited[start]) continue;
+
+      const queue = [start];
+      const rows = new Map();
+      visited[start] = 1;
+      let cellCount = 0;
+      let minCellX = width;
+      let minCellZ = height;
+      let maxCellX = -1;
+      let maxCellZ = -1;
+
+      for (let cursor = 0; cursor < queue.length; cursor++) {
+        const index = queue[cursor];
+        const x = index % width;
+        const z = Math.floor(index / width);
+        cellCount++;
+        minCellX = Math.min(minCellX, x);
+        maxCellX = Math.max(maxCellX, x);
+        minCellZ = Math.min(minCellZ, z);
+        maxCellZ = Math.max(maxCellZ, z);
+        if (!rows.has(z)) rows.set(z, []);
+        rows.get(z).push(x);
+
+        for (let dz = -1; dz <= 1; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nextX = x + dx;
+            const nextZ = z + dz;
+            if (nextX < 0 || nextX >= width || nextZ < 0 || nextZ >= height) continue;
+            const nextIndex = nextZ * width + nextX;
+            if (collisionMask[nextIndex] && !visited[nextIndex]) {
+              visited[nextIndex] = 1;
+              queue.push(nextIndex);
+            }
+          }
+        }
+      }
+
+      const x0 = minCellX;
+      const x1 = maxCellX + 1;
+      const z0 = minCellZ;
+      const z1 = maxCellZ + 1;
+      // Compact obstacle clusters can share one box; sparse walls keep exact row-run boxes.
+      if (cellCount / ((x1 - x0) * (z1 - z0)) >= compactComponentFillRatio) {
+        rectangles.push({ x0, x1, z0, z1 });
+        continue;
+      }
+
+      let active = new Map();
+      for (let z = z0; z < z1; z++) {
+        const xs = rows.get(z) || [];
+        xs.sort((a, b) => a - b);
+        const runs = [];
+        for (const x of xs) {
+          const lastRun = runs[runs.length - 1];
+          if (lastRun && x === lastRun[1]) lastRun[1]++;
+          else runs.push([x, x + 1]);
+        }
+
+        const next = new Map();
+        for (const [runStart, runEnd] of runs) {
+          const key = `${runStart}:${runEnd}`;
+          const rectangle = active.get(key) || { x0: runStart, x1: runEnd, z0: z, z1: z };
+          rectangle.z1 = z + 1;
+          next.set(key, rectangle);
+        }
+        for (const [key, rectangle] of active) {
+          if (!next.has(key)) rectangles.push(rectangle);
+        }
+        active = next;
+      }
+      rectangles.push(...active.values());
+    }
+
+    if (rectangles.length === 0) {
+      console.info('[NavigationController] No collision boxes found in navmesh obstacle data.');
+      return false;
+    }
+
+    const boxHeight = this.collisionMaxY - this.collisionMinY;
+    const centerY = (this.collisionMinY + this.collisionMaxY) / 2;
+    const fillMaterial = new THREE.MeshBasicMaterial({
+      color: 0xef4444,
+      transparent: true,
+      opacity: 0.1,
+      depthWrite: false,
+    });
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0xff6b6b });
+    const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const boxes = new THREE.InstancedMesh(boxGeometry, fillMaterial, rectangles.length);
+    const instance = new THREE.Object3D();
+    const edgePositions = new Float32Array(rectangles.length * 72);
+    const edgePairs = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ];
+    let edgeOffset = 0;
+
+    rectangles.forEach((rectangle, index) => {
+      const boxWidth = (rectangle.x1 - rectangle.x0) * cellSize;
+      const boxDepth = (rectangle.z1 - rectangle.z0) * cellSize;
+      const boxMinX = minX + rectangle.x0 * cellSize;
+      const boxMaxX = minX + rectangle.x1 * cellSize;
+      const boxMinZ = minZ + rectangle.z0 * cellSize;
+      const boxMaxZ = minZ + rectangle.z1 * cellSize;
+      instance.position.set((boxMinX + boxMaxX) / 2, centerY, (boxMinZ + boxMaxZ) / 2);
+      instance.scale.set(boxWidth, boxHeight, boxDepth);
+      instance.updateMatrix();
+      boxes.setMatrixAt(index, instance.matrix);
+
+      const corners = [
+        [boxMinX, this.collisionMinY, boxMinZ],
+        [boxMaxX, this.collisionMinY, boxMinZ],
+        [boxMaxX, this.collisionMinY, boxMaxZ],
+        [boxMinX, this.collisionMinY, boxMaxZ],
+        [boxMinX, this.collisionMaxY, boxMinZ],
+        [boxMaxX, this.collisionMaxY, boxMinZ],
+        [boxMaxX, this.collisionMaxY, boxMaxZ],
+        [boxMinX, this.collisionMaxY, boxMaxZ],
+      ];
+      for (const [start, end] of edgePairs) {
+        edgePositions.set(corners[start], edgeOffset);
+        edgeOffset += 3;
+        edgePositions.set(corners[end], edgeOffset);
+        edgeOffset += 3;
+      }
+    });
+
+    boxes.instanceMatrix.needsUpdate = true;
+    this.collisionGroup.add(boxes);
+    const edgeGeometry = new THREE.BufferGeometry();
+    edgeGeometry.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
+    this.collisionGroup.add(new THREE.LineSegments(edgeGeometry, edgeMaterial));
+
+    this.collisionBoxesBuilt = true;
+    console.log(`[NavigationController] Built ${rectangles.length} collision boxes from navmesh obstacles.`);
+    return true;
   }
 
   buildDebugMeshes() {
@@ -147,6 +551,13 @@ export class NavigationController {
   setControls(orbitControls, fpControls) {
     this.orbitControls = orbitControls;
     this.fpControls = fpControls;
+    if (Number.isFinite(fpControls?.walkSpeed) && fpControls.walkSpeed > 0) {
+      this.autoWalkSpeed = Math.min(fpControls.walkSpeed, 1.2);
+    }
+  }
+
+  setMinimap(minimap) {
+    this.minimap = minimap;
   }
 
   async loadNavMesh(sceneId) {
@@ -154,15 +565,17 @@ export class NavigationController {
       const isDiag = typeof location !== 'undefined' && new URLSearchParams(location.search).has('diagnose');
       const url = isDiag ? `/scenes/${sceneId}/diagnostic_navmesh.json` : `/scenes/${sceneId}/navmesh.json`;
       const res = await fetch(url, { cache: 'no-store' });
-      if (res.ok) {
-        this.navData = await res.json();
-        console.log(`[NavigationController] Loaded NavMesh for ${sceneId}:`, this.navData.metadata);
-        this.buildDebugMeshes();
-        if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug_nav')) {
-          this.toggleDebugOverlay(true);
-        }
-      } else {
-        console.warn(`[NavigationController] No NavMesh found at ${url}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.toLowerCase().includes('json')) {
+        console.info(`[NavigationController] No NavMesh JSON available at ${url} (HTTP ${res.status}, ${contentType || 'unknown content type'}).`);
+        return;
+      }
+
+      this.navData = await res.json();
+      console.log(`[NavigationController] Loaded NavMesh for ${sceneId}:`, this.navData.metadata);
+      this.buildDebugMeshes();
+      if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug_nav')) {
+        this.toggleDebugOverlay(true);
       }
     } catch (e) {
       console.warn('[NavigationController] Failed loading navmesh:', e);
@@ -227,102 +640,208 @@ export class NavigationController {
   }
 
   navigateToPOI(poiItem) {
-    if (!this.navData) {
-      console.warn('[NavigationController] NavData not loaded yet.');
-      return;
-    }
+    this.activePOI = poiItem;
+    const name = poiItem.label || poiItem.name || 'selected POI';
+    const cameraPosition = this.camera.position;
+    const navGrid = this.fpControls?.navGrid;
+    const voxelGrid = this.fpControls?.voxelGrid;
+    let grid = null;
+    let renderY = 0.08;
+    let allowAutoWalk = false;
 
-    const targetPos = poiItem.position;
-    const camPos = this.camera.position;
-
-    // Match POI with flexible ID matching (handles underscores and hyphens)
-    const normId = poiItem.id.replace(/[-_]/g, '').toLowerCase();
-    let selectedPath = null;
-    if (this.navData.paths) {
-      for (const [key, p] of Object.entries(this.navData.paths)) {
-        const toNorm = (p.to || '').replace(/[-_]/g, '').toLowerCase();
-        const fromNorm = (p.from || '').replace(/[-_]/g, '').toLowerCase();
-        if (p.to === poiItem.id || p.from === poiItem.id ||
-          toNorm.includes(normId) || normId.includes(toNorm) ||
-          fromNorm.includes(normId) || normId.includes(fromNorm)) {
-          selectedPath = p;
-          break;
+    if (navGrid) {
+      grid = {
+        width: navGrid.width,
+        height: navGrid.height,
+        minX: navGrid.minX,
+        minZ: navGrid.minZ,
+        cellSize: navGrid.cellSize,
+        isWalkable: (x, z) => navGrid.grid[z * navGrid.width + x] === 1,
+      };
+      allowAutoWalk = true;
+    } else if (voxelGrid) {
+      const { blocked, width, height, depth, minX, minY, minZ, cellSize } = voxelGrid;
+      const blockedAtHeight = new Uint8Array(width * depth);
+      const routeHalfHeight = Math.max(cellSize, 0.1);
+      const minLayer = THREE.MathUtils.clamp(
+        Math.floor((cameraPosition.y - routeHalfHeight - minY) / cellSize),
+        0,
+        height - 1,
+      );
+      const maxLayer = THREE.MathUtils.clamp(
+        Math.floor((cameraPosition.y + routeHalfHeight - minY) / cellSize),
+        0,
+        height - 1,
+      );
+      for (let y = minLayer; y <= maxLayer; y++) {
+        const layerStart = y * depth * width;
+        for (let z = 0; z < depth; z++) {
+          const rowStart = layerStart + z * width;
+          const rowIndex = z * width;
+          for (let x = 0; x < width; x++) {
+            if (blocked[rowStart + x]) blockedAtHeight[rowIndex + x] = 1;
+          }
         }
       }
+      grid = {
+        width,
+        height: depth,
+        minX,
+        minZ,
+        cellSize,
+        isWalkable: (x, z) => blockedAtHeight[z * width + x] === 0,
+      };
+      renderY = Math.max(minY + Math.max(0.2, voxelGrid.collisionRadius + 0.08), this.collisionMinY + 0.1);
+      allowAutoWalk = true;
     }
 
-    if (!selectedPath && this.navData.pois) {
-      // Find closest POI to current camera position
-      let closestPoi = null, minDist = Infinity;
-      for (const p of this.navData.pois) {
-        const d = Math.hypot(p.pos[0] - camPos.x, p.pos[2] - camPos.z);
-        if (d < minDist) {
-          minDist = d;
-          closestPoi = p;
-        }
-      }
-      if (closestPoi) {
-        const key1 = `${closestPoi.id}->${poiItem.id}`;
-        const key2 = `${poiItem.id}->${closestPoi.id}`;
-        selectedPath = this.navData.paths[key1] || this.navData.paths[key2];
-      }
+    if (!grid) {
+      console.warn('[NavigationController] No collision grid is available for route planning.');
+      this.showRouteFailure(name, 'No collision grid available');
+      return false;
     }
 
-    if (selectedPath) {
-      const waypoints = selectedPath.waypoints.map(w => new THREE.Vector3(w[0], 0.04, w[2]));
-      this.renderFloorPath(waypoints, poiItem.label || poiItem.name, selectedPath.distance_m, selectedPath.eta_seconds);
-    } else {
-      console.warn('[NavigationController] No direct path found for POI:', poiItem);
+    const targetPosition = poiItem.position;
+    const targetSize = poiItem.size || [];
+    const targetRadius = Math.min(3, Math.max(
+      0.75,
+      Number(targetSize[0]) / 2 || 0,
+      Number(targetSize[2]) / 2 || 0,
+    ) + 0.4);
+    const route = findGridRoute(
+      grid,
+      cameraPosition.x,
+      cameraPosition.z,
+      targetPosition[0],
+      targetPosition[2],
+      targetRadius,
+    );
+
+    if (!route) {
+      console.warn('[NavigationController] No collision-free route found for POI:', poiItem);
+      this.showRouteFailure(name, 'No collision-free route');
+      return false;
     }
+
+    const routePoints = [[cameraPosition.x, cameraPosition.z], ...route.path];
+    const displayPoints = [[cameraPosition.x, cameraPosition.z], ...route.points];
+    const waypoints = displayPoints.map(([x, z]) => new THREE.Vector3(x, renderY, z));
+    this.routePoints = routePoints;
+    this.guidanceIndex = 1;
+    this.guidanceAdvanceRadius = Math.max(grid.cellSize * 3, 0.2);
+    this.routeRenderY = renderY;
+    this.autoWalkHeight = cameraPosition.y;
+    this.minimap?.setRoute(displayPoints, poiItem.id);
+    this.renderFloorPath(waypoints, name, route.distance, allowAutoWalk);
+    this.guidanceGroup.visible = true;
+    this.updateGuidanceArrow();
+    return true;
   }
 
-  renderFloorPath(waypoints, targetName, distanceM, etaS) {
+  showRouteFailure(targetName, message) {
+    this.clearPathVisuals();
+    this.waypoints = [];
+    this.routePoints = [];
+    this.isAutoWalking = false;
+    this.autoWalkCurrentSpeed = 0;
+    this.guidanceGroup.visible = false;
+    this.minimap?.setRoute([], this.activePOI?.id || null);
+    this.targetNameEl.textContent = targetName;
+    this.statsEl.textContent = message;
+    this.btnAutoWalk.hidden = true;
+    this.btnAutoWalk.style.display = 'none';
+    this.hudPill.style.display = 'flex';
+  }
+
+  renderFloorPath(waypoints, targetName, distance, allowAutoWalk) {
     this.clearPathVisuals();
     this.waypoints = waypoints;
 
-    // Create ribbon line geometry
-    const curve = new THREE.CatmullRomCurve3(waypoints);
-    const points = curve.getPoints(Math.max(50, waypoints.length * 10));
-    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const geometry = createRouteRibbonGeometry(waypoints, 0.12);
 
-    const material = new THREE.LineBasicMaterial({
-      color: 0x38bdf8,
-      linewidth: 3,
+    this.pathLine = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      color: 0x2563eb,
       transparent: true,
-      opacity: 0.95
-    });
-
-    this.pathLine = new THREE.Line(geometry, material);
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }));
     this.navGroup.add(this.pathLine);
 
     // Add waypoint markers
-    const markerGeo = new THREE.RingGeometry(0.12, 0.18, 24);
+    const markerGeo = new THREE.RingGeometry(0.08, 0.12, 20);
     markerGeo.rotateX(-Math.PI / 2);
-    const markerMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide });
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, side: THREE.DoubleSide });
 
-    waypoints.forEach(pt => {
+    waypoints.slice(1, -1).forEach(pt => {
       const ring = new THREE.Mesh(markerGeo, markerMat);
       ring.position.copy(pt);
-      ring.position.y = 0.05;
+      ring.position.y = this.routeRenderY + 0.01;
       this.navGroup.add(ring);
     });
 
-    // Update HUD Pill
     this.targetNameEl.textContent = targetName;
-    this.statsEl.textContent = `${distanceM} units · ~${etaS}s walk`;
+    this.statsEl.textContent = allowAutoWalk
+      ? `${distance.toFixed(1)} units · ~${(distance / this.autoWalkSpeed).toFixed(0)}s walk`
+      : `${distance.toFixed(1)} units · collision-aware route`;
     this.hudPill.style.display = 'flex';
+    this.btnAutoWalk.hidden = !allowAutoWalk;
+    this.btnAutoWalk.style.display = allowAutoWalk ? 'inline-flex' : 'none';
     this.isAutoWalking = false;
+    this.autoWalkCurrentSpeed = 0;
     this.btnAutoWalk.textContent = '🚶 Auto-Walk';
+  }
+
+  updateGuidanceArrow() {
+    if (this.routePoints.length < 2) {
+      this.guidanceGroup.visible = false;
+      return;
+    }
+
+    const cameraPosition = this.camera.position;
+    while (this.guidanceIndex < this.routePoints.length - 1) {
+      const [x, z] = this.routePoints[this.guidanceIndex];
+      if (Math.hypot(x - cameraPosition.x, z - cameraPosition.z) > this.guidanceAdvanceRadius) break;
+      this.guidanceIndex++;
+    }
+
+    if (this.guidanceIndex >= this.routePoints.length - 1) {
+      this.guidanceGroup.visible = false;
+      return;
+    }
+
+    const currentPoint = this.routePoints[this.guidanceIndex];
+    const nextPoint = this.routePoints[this.guidanceIndex + 1];
+    const direction = new THREE.Vector3(
+      nextPoint[0] - currentPoint[0],
+      0,
+      nextPoint[1] - currentPoint[1],
+    ).normalize();
+    this.guidanceArrow.position.set(
+      currentPoint[0],
+      this.routeRenderY + 0.04,
+      currentPoint[1],
+    );
+    this.guidanceArrow.setDirection(direction);
+    this.guidanceArrow.setLength(0.8, 0.28, 0.18);
+    this.guidanceGroup.visible = true;
   }
 
   toggleAutoWalk() {
     if (this.isAutoWalking) {
       this.isAutoWalking = false;
+      this.autoWalkCurrentSpeed = 0;
       this.btnAutoWalk.textContent = '🚶 Auto-Walk';
     } else {
       if (this.waypoints.length < 2) return;
       this.isAutoWalking = true;
       this.autoWalkIndex = 0;
+      this.autoWalkCurrentSpeed = 0;
+      const forward = this.camera.getWorldDirection(new THREE.Vector3());
+      forward.y = 0;
+      if (forward.lengthSq() < 0.0001) forward.set(0, 0, -1);
+      forward.normalize();
+      this.autoWalkYaw = Math.atan2(-forward.x, -forward.z);
       this.btnAutoWalk.textContent = '⏸ Pause';
     }
   }
@@ -338,9 +857,14 @@ export class NavigationController {
 
   clearPath() {
     this.isAutoWalking = false;
+    this.autoWalkCurrentSpeed = 0;
+    this.activePOI = null;
+    this.routePoints = [];
     this.clearPathVisuals();
+    this.guidanceGroup.visible = false;
     this.hudPill.style.display = 'none';
     this.waypoints = [];
+    this.minimap?.setRoute([], null);
   }
 
   update(dt) {
@@ -349,32 +873,58 @@ export class NavigationController {
       this.pathLine.material.opacity = 0.75 + 0.25 * Math.sin(this.pulseTime * 4.0);
     }
 
+    this.updateGuidanceArrow();
+
     if (this.isAutoWalking && this.waypoints.length > 1) {
-      const targetWp = this.waypoints[this.autoWalkIndex];
-      const targetPos = new THREE.Vector3(targetWp.x, 1.55, targetWp.z);
       const curPos = this.camera.position;
-
-      const toTarget = targetPos.clone().sub(curPos);
-      toTarget.y = 0;
-      const dist = toTarget.length();
-
-      if (dist < 0.2) {
+      curPos.y = this.autoWalkHeight;
+      let targetWp = this.waypoints[this.autoWalkIndex];
+      let toTarget = targetWp ? new THREE.Vector3(targetWp.x - curPos.x, 0, targetWp.z - curPos.z) : null;
+      let dist = toTarget?.length() || 0;
+      while (targetWp && dist < 0.15) {
         this.autoWalkIndex++;
         if (this.autoWalkIndex >= this.waypoints.length) {
           this.isAutoWalking = false;
+          this.autoWalkCurrentSpeed = 0;
           this.btnAutoWalk.textContent = '✅ Arrived';
-          return;
+          targetWp = null;
+          break;
         }
-      } else {
-        toTarget.normalize();
-        curPos.addScaledVector(toTarget, this.autoWalkSpeed * dt);
-        curPos.y = 1.55;
+        targetWp = this.waypoints[this.autoWalkIndex];
+        toTarget.set(targetWp.x - curPos.x, 0, targetWp.z - curPos.z);
+        dist = toTarget.length();
+      }
 
-        // Smooth camera heading
-        const lookTarget = targetPos.clone().add(toTarget.clone().multiplyScalar(2.0));
-        this.camera.lookAt(lookTarget);
+      if (targetWp && dist > 0) {
+        const desiredSpeed = Math.min(
+          this.autoWalkSpeed,
+          Math.sqrt(2 * this.autoWalkDeceleration * dist),
+        );
+        const speedChange = desiredSpeed - this.autoWalkCurrentSpeed;
+        const speedLimit = (speedChange < 0 ? this.autoWalkDeceleration : this.autoWalkAcceleration) * dt;
+        this.autoWalkCurrentSpeed += THREE.MathUtils.clamp(speedChange, -speedLimit, speedLimit);
+        toTarget.normalize();
+        const moveDistance = Math.min(this.autoWalkCurrentSpeed * dt, dist);
+        if (this.fpControls) {
+          this.fpControls.moveHorizontal(toTarget.x * moveDistance, toTarget.z * moveDistance);
+        } else {
+          curPos.addScaledVector(toTarget, moveDistance);
+        }
+
+        const desiredYaw = Math.atan2(-toTarget.x, -toTarget.z);
+        const yawDelta = Math.atan2(
+          Math.sin(desiredYaw - this.autoWalkYaw),
+          Math.cos(desiredYaw - this.autoWalkYaw),
+        );
+        this.autoWalkYaw += yawDelta * (1 - Math.exp(-this.autoWalkTurnRate * dt));
+        this.autoWalkLookTarget.set(
+          curPos.x - Math.sin(this.autoWalkYaw) * 2,
+          curPos.y,
+          curPos.z - Math.cos(this.autoWalkYaw) * 2,
+        );
+        this.camera.lookAt(this.autoWalkLookTarget);
         if (this.orbitControls) {
-          this.orbitControls.target.copy(lookTarget);
+          this.orbitControls.target.copy(this.autoWalkLookTarget);
         }
       }
     }

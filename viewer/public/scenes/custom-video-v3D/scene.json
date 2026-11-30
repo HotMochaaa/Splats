@@ -45,6 +45,7 @@
   },
   "assets": {
     "mesh": null,
-    "splat": "splat/scene_superclean.ply"
+    "splat": "splat/scene_superclean.ply",
+    "collision": "collision.json"
   }
 }

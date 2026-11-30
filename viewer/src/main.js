@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FirstPersonControls } from './firstPersonControls.js';
 import { loadScene } from './sceneLoader.js';
 import { POIManager } from './poiManager.js';
+import { Minimap } from './minimap.js';
 
 const errPanel = document.createElement('div');
 errPanel.style.cssText = 'position:fixed;top:8px;right:8px;max-width:46vw;max-height:60vh;overflow:auto;'
@@ -70,6 +71,7 @@ let fpControls = null;
 let orbitControls = null;
 let poiManager = null;
 let navigationController = null;
+let minimap = null;
 let activeMode = 'orbit';
 let angleLimitActive = false;
 const clock = new THREE.Clock();
@@ -87,6 +89,7 @@ async function init() {
     }
   });
 
+  minimap = new Minimap(document.getElementById('minimap-canvas'), camera, config.bounds);
   scene.add(root);
   window._scene = scene;
   window._root = root;
@@ -94,6 +97,7 @@ async function init() {
   window._renderer = renderer;
 
   poiManager = new POIManager(scene, camera, renderer, appEl);
+  poiManager.setMinimap(minimap);
   poiManager.loadPOILabels(activeScene);
 
   if (debug && debug.sampledTone) {
@@ -122,10 +126,24 @@ async function init() {
   window._orbitControls = orbitControls;
 
   navigationController = new NavigationController(scene, camera, orbitControls);
+  navigationController.setMinimap(minimap);
+  navigationController.setCollisionBounds(config.bounds);
   window._navigationController = navigationController;
   window._scene = scene;
   window._camera = camera;
   await navigationController.loadNavMesh(activeScene);
+
+  if (poiManager && !poiManager.poiData.length && Array.isArray(navigationController.navData?.pois)) {
+    poiManager.setPOIs(navigationController.navData.pois.map((poi) => ({
+      id: poi.id,
+      label: poi.label || poi.name,
+      name: poi.name || poi.label,
+      category: 'Navigation',
+      position: poi.pos,
+      size: [0, 0, 0],
+      views_count: 0,
+    })));
+  }
 
   if (poiManager) {
     poiManager.setControls(orbitControls);
@@ -133,6 +151,19 @@ async function init() {
   }
 
   fpControls = new FirstPersonControls(camera, renderer.domElement, config);
+  navigationController.setControls(orbitControls, fpControls);
+  if (navigationController?.navData) {
+    fpControls.setNavMesh(navigationController.navData);
+  }
+  if (config.assets?.collision) {
+    const collisionUrl = `/scenes/${config.id}/${config.assets.collision}`;
+    const collisionResponse = await fetch(collisionUrl, { cache: 'no-store' });
+    if (!collisionResponse.ok) {
+      throw new Error(`Procedural collision data not found: ${collisionUrl} (${collisionResponse.status})`);
+    }
+    fpControls.setCollisionVolume(await collisionResponse.json());
+    console.info(`[main] Loaded procedural voxel collision for ${config.id}.`);
+  }
   window._fpControls = fpControls;
   scene.add(fpControls.object);
 
@@ -144,6 +175,7 @@ async function init() {
   const btnOrbit = document.getElementById('btn-orbit');
   const btnWalk = document.getElementById('btn-walk');
   const btnDebugNav = document.getElementById('btn-debug-nav');
+  const btnCollisionBoxes = document.getElementById('btn-collision-boxes');
   const btnAngleLimit = document.getElementById('btn-angle-limit');
   const btnBgToggle = document.getElementById('btn-bg-toggle');
   const btnPointsToggle = document.getElementById('btn-points-toggle');
@@ -214,6 +246,22 @@ async function init() {
     btnDebugNav.textContent = `🛠️ Debug Nav: ${debugNavActive ? 'ON' : 'OFF'}`;
     btnDebugNav.classList.toggle('active', debugNavActive);
     navigationController?.toggleDebugOverlay(debugNavActive);
+  });
+
+  let collisionBoxesActive = false;
+  if (btnCollisionBoxes) {
+    btnCollisionBoxes.disabled = !navigationController?.navData;
+    if (btnCollisionBoxes.disabled) {
+      btnCollisionBoxes.title = 'Collision boxes are available for scenes with a navmesh.';
+    }
+  }
+  btnCollisionBoxes?.addEventListener('click', () => {
+    const enabled = !collisionBoxesActive;
+    if (!navigationController?.toggleCollisionBoxes(enabled)) return;
+    collisionBoxesActive = enabled;
+    btnCollisionBoxes.textContent = `🧱 Collision Boxes: ${enabled ? 'ON' : 'OFF'}`;
+    btnCollisionBoxes.classList.toggle('active', enabled);
+    btnCollisionBoxes.setAttribute('aria-pressed', String(enabled));
   });
 
   if (activeScene === '13th-floor') {
@@ -361,6 +409,7 @@ function animate() {
   if (activeMode === 'orbit' && orbitControls) orbitControls.update();
   if (poiManager) poiManager.update();
   if (navigationController) navigationController.update(dt);
+  if (minimap) minimap.update();
   renderer.render(scene, camera);
 
   fpsAccum += dt; fpsFrames++; fpsTimer += dt;
