@@ -1,12 +1,14 @@
-# NammaSpace — Round 1
+# NammaSpace — Interactive Spatial Digital Twin
 
-Intelligent spatial engine for **Round 1** of NammaSpace (Techfest, IIT Bombay):
-turn a standard smartphone capture of an indoor space into an interactive **3D
-digital twin** that anyone can **free-roam from a desktop browser**.
+Turn smartphone captures of indoor spaces into interactive **3D digital twins**
+that can be explored from a desktop browser. The viewer now includes Round 2
+navigation features such as points of interest, collision-aware routes, and
+collision-checked Auto-Walk.
 
-> **Round 1 scope only.** No POIs, search, pathfinding, AR, or holographic
-> visualization — those belong to Round 2. The architecture is kept clean so
-> they can be added later without a rewrite. Deadline: **31 October 2026**.
+> **Progress:** The Round 1 reconstruction and free-roam milestones (M0–M7) are
+> complete. Round 2 navigation features listed below are implemented for the
+> 13th Floor Gate 3 and v3D SuperClean scenes. Search, AR, and holographic
+> visualization are not currently part of the viewer.
 
 ## Pipeline
 
@@ -22,7 +24,7 @@ geometry was produced.
 
 | Path | Purpose |
 |------|---------|
-| `viewer/` | Vite + Three.js web viewer with desktop free-roaming (**M1 — working**) |
+| `viewer/` | Vite + Three.js viewer with free-roaming, minimaps, POIs, and navigation |
 | `reconstruction/` | Capture → 3D pipeline: `preprocessing/`, `pipeline/`, `scripts/`, `config/` |
 | `data/` | `raw/` captures and `processed/` intermediates (gitignored) |
 | `output/scenes/<id>/` | Reconstructed scene bundles (`scene.json`, mesh/splat/cloud/cameras) |
@@ -40,22 +42,53 @@ npm run dev
 Open the printed URL, click to enter, and walk around with **WASD + mouse**
 (`Shift` sprint, `R` reset, `Esc` release mouse).
 
+## Progress so far
+
+- **13th Floor:** Gate 3 reconstruction, navmesh-based movement collision, and
+  optional pillar collision-box visualization.
+- **v3D SuperClean:** voxel-based collision data used by first-person movement
+  and Auto-Walk.
+- **Minimaps:** camera-oriented maps show the player, POIs, selected routes, and
+  a movement trail that fades after a few seconds.
+- **POI navigation:** selectable POIs, collision-aware routes, a blue ground
+  trail, and a direction arrow that advances along the selected route.
+- **Auto-Walk:** smooth acceleration and turning while following routes and
+  respecting collision checks.
+- **13th Floor POIs:** labels and positions supplied by the user; the fire
+  extinguishers are separate entries.
+- **Scene selector:** Gate 1 and Gate 2 options and loader support were removed;
+  their source assets remain in the repository.
+
 ## Milestones
 
-- **M0** Repo analysis + scaffold ✅
-- **M1** Minimal desktop free-roam viewer (procedural placeholder scene) ✅
-- **M2** Load a real smartphone-derived reconstruction
-- **M3** Polished first-person roaming (floor follow, bounds, basic collision)
-- **M4** One-command capture → scene pipeline (local COLMAP + 3D Gaussian Splatting)
-- **M5** Performance (compression, LOD, streaming)
-- **M6** Reproducibility on a clean machine
-- **M7** Demo recording
+### Round 1 — reconstruction and viewer foundation
 
-## Reconstruction direction (M2–M4)
+- **M0** Repo analysis and scaffold ✅
+- **M1** Minimal desktop free-roam viewer ✅
+- **M2** Real smartphone-derived reconstruction ✅
+- **M3** First-person roaming, floor follow, bounds, and collision ✅
+- **M4** Capture-to-scene pipeline with local COLMAP and 3D Gaussian Splatting ✅
+- **M5** Compression and viewer performance improvements ✅
+- **M6** Reproducibility on a clean machine ✅
+- **M7** Demo recording ✅
+
+### Round 2 — spatial navigation
+
+- **R2-M1** Camera-oriented minimaps across scenes ✅
+- **R2-M2** Navmesh validation and collision-aware 13th Floor movement ✅
+- **R2-M3** Procedural voxel collision for v3D SuperClean ✅
+- **R2-M4** Collision-box debug view and more forgiving collision clearance ✅
+- **R2-M5** Collapsible POI list and user-positioned 13th Floor POIs ✅
+- **R2-M6** POI markers and collision-aware route planning ✅
+- **R2-M7** Stable map routes, blue ground trail, and direction arrow ✅
+- **R2-M8** Fading minimap movement trail and smooth Auto-Walk ✅
+- **R2-M9** Remove Gate 1/2 from the viewer while retaining their assets ✅
+
+## Reconstruction direction
 
 COLMAP provides the shared substrate (camera poses + sparse cloud + coordinate
-system). **3D Gaussian Splatting** is the primary visual twin; a **coarse mesh**
-is kept alongside for floor/collision and Round 2 navigation. See
+system). **3D Gaussian Splatting** is the primary visual twin. Navigation uses
+the scene's navmesh or voxel collision data, depending on the scene. See
 `docs/reconstruction.md`.
 
 ## License / originality
