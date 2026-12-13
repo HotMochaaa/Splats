@@ -74,6 +74,7 @@ let navigationController = null;
 let minimap = null;
 let activeMode = 'orbit';
 let angleLimitActive = false;
+let updateARGuidance = () => {};
 const clock = new THREE.Clock();
 
 async function init() {
@@ -101,7 +102,7 @@ async function init() {
 
   poiManager = new POIManager(scene, camera, renderer, appEl);
   poiManager.setMinimap(minimap);
-  poiManager.loadPOILabels(activeScene);
+  await poiManager.loadPOILabels(activeScene);
 
   if (debug && debug.sampledTone) {
     bgColors[0].color = debug.sampledTone;
@@ -147,6 +148,84 @@ async function init() {
       views_count: 0,
     })));
   }
+
+  const arTargetSelect = document.getElementById('ar-target-select');
+  const arPanel = document.getElementById('ar-nav-panel');
+  const arDirectionArrow = document.getElementById('ar-direction-arrow');
+  const arDestination = document.getElementById('ar-destination');
+  const arDistance = document.getElementById('ar-distance');
+  const arRouteStatus = document.getElementById('ar-route-status');
+  const btnArNav = document.getElementById('btn-ar-nav');
+  const arForward = new THREE.Vector3();
+  const arRight = new THREE.Vector3();
+  const arToTarget = new THREE.Vector3();
+
+  arTargetSelect.replaceChildren(new Option(
+    poiManager.poiData.length ? 'Choose a destination' : 'No destinations in this scene',
+    '',
+  ));
+  arTargetSelect.disabled = poiManager.poiData.length === 0;
+  for (const poi of poiManager.poiData) {
+    const option = new Option(poi.label || poi.name || poi.id, poi.id);
+    arTargetSelect.add(option);
+  }
+  updateARGuidance = () => {
+    const target = poiManager.poiData.find((poi) => poi.id === poiManager.selectedPOIId);
+    if (!target || !Array.isArray(target.position) || target.position.length < 3) {
+      arDestination.textContent = poiManager.poiData.length
+        ? 'Choose a destination'
+        : 'No destinations configured';
+      arDistance.textContent = '—';
+      arDirectionArrow.style.transform = 'rotate(0deg)';
+      arRouteStatus.textContent = poiManager.poiData.length
+        ? 'Select a point of interest to begin.'
+        : 'This scene has no saved points of interest.';
+      return;
+    }
+
+    arDestination.textContent = target.label || target.name || 'Destination';
+    const targetPosition = target.position;
+    let directionX = targetPosition[0] - camera.position.x;
+    let directionZ = targetPosition[2] - camera.position.z;
+    const route = navigationController.activePOI?.id === target.id
+      && navigationController.routePoints.length > 1;
+    if (route) {
+      const waypoint = navigationController.routePoints[
+        Math.min(navigationController.guidanceIndex, navigationController.routePoints.length - 1)
+      ];
+      const waypointX = waypoint[0] - camera.position.x;
+      const waypointZ = waypoint[1] - camera.position.z;
+      if (Math.hypot(waypointX, waypointZ) > 0.001) {
+        directionX = waypointX;
+        directionZ = waypointZ;
+      }
+    }
+
+    const distance = Math.hypot(targetPosition[0] - camera.position.x, targetPosition[2] - camera.position.z);
+    arDistance.textContent = `${distance.toFixed(1)} units`;
+    camera.getWorldDirection(arForward);
+    arForward.y = 0;
+    arForward.normalize();
+    arRight.set(-arForward.z, 0, arForward.x);
+    arToTarget.set(directionX, 0, directionZ);
+    const heading = Math.atan2(arToTarget.dot(arRight), arToTarget.dot(arForward));
+    arDirectionArrow.style.transform = `rotate(${THREE.MathUtils.radToDeg(heading)}deg)`;
+    arRouteStatus.textContent = distance < 0.6
+      ? 'You are at the destination.'
+      : route
+        ? 'Mapped route · follow the blue floor path.'
+        : 'Direct bearing only · no mapped route is available.';
+  };
+  arTargetSelect.addEventListener('change', () => {
+    const target = poiManager.poiData.find((poi) => poi.id === arTargetSelect.value);
+    if (target) {
+      poiManager.selectPOI(target);
+    } else {
+      poiManager.selectedPOIId = null;
+      navigationController.clearPath();
+    }
+    updateARGuidance();
+  });
 
   if (poiManager) {
     poiManager.setControls(orbitControls);
@@ -260,6 +339,12 @@ async function init() {
 
   function setMode(mode) {
     activeMode = mode;
+    const arActive = mode === 'ar';
+    document.body.classList.toggle('ar-navigation-active', arActive);
+    arPanel.classList.toggle('visible', arActive);
+    arPanel.setAttribute('aria-hidden', String(!arActive));
+    btnArNav?.classList.toggle('active', arActive);
+    btnArNav?.setAttribute('aria-pressed', String(arActive));
     if (mode === 'orbit') {
       document.exitPointerLock?.();
       orbitControls.enabled = true;
@@ -268,6 +353,16 @@ async function init() {
       overlay?.classList.add('hidden');
       crosshair.style.display = 'none';
       hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'} [Orbit: Drag to Rotate, Wheel to Zoom]`;
+    } else if (arActive) {
+      document.exitPointerLock?.();
+      orbitControls.enabled = false;
+      btnWalk?.classList.remove('active');
+      btnOrbit?.classList.remove('active');
+      overlay?.classList.add('hidden');
+      crosshair.style.display = 'none';
+      arTargetSelect.value = poiManager.selectedPOIId || '';
+      hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'} [AR Navigation]`;
+      updateARGuidance();
     } else {
       orbitControls.enabled = false;
       btnWalk?.classList.add('active');
@@ -347,7 +442,57 @@ async function init() {
 
   btnOrbit?.addEventListener('click', () => setMode('orbit'));
   btnWalk?.addEventListener('click', () => setMode('fp'));
+  btnArNav?.addEventListener('click', () => {
+    if (activeMode === 'ar') {
+      camera.getWorldDirection(arForward);
+      orbitControls.target.copy(camera.position).addScaledVector(arForward, 2);
+      setMode('orbit');
+      return;
+    }
+    if (activeMode === 'orbit') fpControls.reset();
+    setMode('ar');
+  });
+  document.getElementById('ar-nav-close')?.addEventListener('click', () => btnArNav?.click());
   btnReset?.addEventListener('click', frameBoundingBox);
+
+  let arLookPointerId = null;
+  let arLookX = 0;
+  let arLookY = 0;
+  renderer.domElement.addEventListener('pointerdown', (event) => {
+    if (activeMode !== 'ar') return;
+    arLookPointerId = event.pointerId;
+    arLookX = event.clientX;
+    arLookY = event.clientY;
+    renderer.domElement.setPointerCapture?.(event.pointerId);
+  });
+  renderer.domElement.addEventListener('pointermove', (event) => {
+    if (activeMode !== 'ar' || event.pointerId !== arLookPointerId) return;
+    const deltaX = event.clientX - arLookX;
+    const deltaY = event.clientY - arLookY;
+    arLookX = event.clientX;
+    arLookY = event.clientY;
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y -= deltaX * 0.004;
+    camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - deltaY * 0.004, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
+    event.preventDefault();
+  });
+  const stopARLook = (event) => {
+    if (event.pointerId === arLookPointerId) arLookPointerId = null;
+  };
+  renderer.domElement.addEventListener('pointerup', stopARLook);
+  renderer.domElement.addEventListener('pointercancel', stopARLook);
+  document.querySelectorAll('#ar-controls [data-move]').forEach((button) => {
+    const key = button.getAttribute('data-move');
+    const stopMoving = () => { fpControls.keys[key] = false; };
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      fpControls.keys[key] = true;
+      button.setPointerCapture?.(event.pointerId);
+    });
+    button.addEventListener('pointerup', stopMoving);
+    button.addEventListener('pointercancel', stopMoving);
+    button.addEventListener('lostpointercapture', stopMoving);
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Tab') {
@@ -362,10 +507,12 @@ async function init() {
 
   fpControls.onLockChange(
     () => {
+      if (activeMode === 'ar') return;
       crosshair.style.display = 'block';
       setMode('fp');
     },
     () => {
+      if (activeMode === 'ar') return;
       crosshair.style.display = 'none';
       setMode('orbit');
     }
@@ -379,10 +526,11 @@ let fpsAccum = 0, fpsFrames = 0, fpsTimer = 0;
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
-  if (activeMode === 'fp' && fpControls) fpControls.update(dt);
+  if ((activeMode === 'fp' || activeMode === 'ar') && fpControls) fpControls.update(dt);
   if (activeMode === 'orbit' && orbitControls) orbitControls.update();
   if (poiManager) poiManager.update();
   if (navigationController) navigationController.update(dt);
+  if (activeMode === 'ar') updateARGuidance();
   if (minimap) minimap.update();
   renderer.render(scene, camera);
 

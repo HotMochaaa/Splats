@@ -44,7 +44,8 @@
 
       #toolbar {
         position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20;
-        display: flex; gap: 8px; background: rgba(18, 22, 28, 0.85);
+        display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+        max-width: calc(100vw - 24px); background: rgba(18, 22, 28, 0.85);
         backdrop-filter: blur(8px); padding: 6px 12px; border-radius: 12px;
         border: 1px solid #2f3844; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
       }
@@ -78,6 +79,70 @@
       @media (max-width: 600px) {
         #minimap { right: 8px; bottom: 8px; width: 156px; padding: 6px; }
         #minimap-label { font-size: 9px; }
+        #toolbar { top: 8px; gap: 5px; padding: 5px 7px; }
+        #toolbar .btn { padding: 5px 8px; font-size: 11px; }
+      }
+
+      #ar-nav-panel {
+        position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+        z-index: 24; display: none; flex-direction: column; gap: 10px;
+        width: min(360px, calc(100vw - 24px)); padding: 14px;
+        color: #e2e8f0; background: rgba(8, 15, 25, 0.88);
+        border: 1px solid rgba(125, 211, 252, 0.55); border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.45); backdrop-filter: blur(12px);
+        font-size: 13px;
+      }
+      #ar-nav-panel.visible { display: flex; }
+      #ar-nav-header { display: flex; justify-content: space-between; align-items: center; }
+      #ar-nav-title { font-weight: 700; letter-spacing: 0.04em; color: #bae6fd; }
+      #ar-nav-close {
+        border: 0; border-radius: 6px; padding: 3px 8px; color: #cbd5e1;
+        background: #263445; font-size: 16px; cursor: pointer;
+      }
+      #ar-target-select {
+        width: 100%; padding: 9px 10px; color: #f8fafc;
+        background: #17212d; border: 1px solid #475569; border-radius: 8px;
+        font: inherit;
+      }
+      #ar-guidance { display: flex; align-items: center; gap: 14px; min-height: 76px; }
+      #ar-compass {
+        flex: 0 0 72px; width: 72px; height: 72px; display: grid; place-items: center;
+        position: relative; border: 1px solid rgba(148, 163, 184, 0.45);
+        border-radius: 50%; color: #7dd3fc;
+        background: radial-gradient(circle, rgba(14, 116, 144, 0.24), rgba(15, 23, 42, 0.6));
+      }
+      #ar-compass::before { content: "N"; position: absolute; top: 4px; font-size: 9px; color: #94a3b8; }
+      #ar-direction-arrow { font-size: 38px; line-height: 1; transition: transform 0.15s ease-out; }
+      #ar-destination { font-weight: 700; color: #f8fafc; }
+      #ar-distance { margin-top: 3px; font-size: 19px; font-weight: 700; color: #38bdf8; }
+      #ar-route-status { margin-top: 3px; color: #a7b3c2; font-size: 11px; }
+      #ar-controls { display: none; grid-template-columns: repeat(3, 42px); gap: 4px; justify-content: center; }
+      #ar-controls button {
+        height: 38px; border: 1px solid #475569; border-radius: 8px;
+        color: #e2e8f0; background: rgba(30, 41, 59, 0.9); font-size: 17px;
+        touch-action: none; user-select: none;
+      }
+      #ar-controls button:active { background: #0369a1; }
+      #ar-controls [data-move="forward"] { grid-column: 2; }
+      #ar-controls [data-move="left"] { grid-column: 1; grid-row: 2; }
+      #ar-controls [data-move="back"] { grid-column: 2; grid-row: 2; }
+      #ar-controls [data-move="right"] { grid-column: 3; grid-row: 2; }
+      #ar-help { text-align: center; color: #94a3b8; font-size: 11px; }
+      .ar-navigation-active #hud,
+      .ar-navigation-active #minimap,
+      .ar-navigation-active #poi-hud,
+      .ar-navigation-active #nav-hud-pill,
+      .ar-navigation-active #btn-collision-boxes { display: none !important; }
+      .ar-navigation-active #app canvas { touch-action: none; }
+      @media (pointer: coarse) {
+        #ar-controls { display: grid; }
+        #ar-nav-panel { bottom: 10px; }
+      }
+      @media (max-height: 520px) {
+        #ar-nav-panel { bottom: 8px; padding: 8px 12px; gap: 6px; }
+        #ar-guidance { min-height: 58px; }
+        #ar-compass { flex-basis: 54px; width: 54px; height: 54px; }
+        #ar-direction-arrow { font-size: 30px; }
       }
 </style>
   </head>
@@ -90,6 +155,7 @@
       <button id="btn-model-gate3" class="btn" title="Gate 3 (ext): Extended full route model (1.2M splats, 916 cameras)">Gate 3 (ext)</button>
       <button id="btn-orbit" class="btn active">🔄 Orbit &amp; Zoom</button>
       <button id="btn-walk" class="btn">🚶 Walk (WASD)</button>
+      <button id="btn-ar-nav" class="btn" aria-pressed="false" title="First-person AR-style navigation for this scene">🧭 AR Nav</button>
       <button id="btn-debug-nav" class="btn" title="Toggle 3D Floor Plane, Collision Mesh, and 5cm Occupancy NavMesh">🛠️ Debug Nav: OFF</button>
       <button id="btn-angle-limit" class="btn" title="Toggle soft look-up angle limit">🔭 Angle Limit: Off</button>
       <button id="btn-bg-toggle" class="btn" title="Toggle between Room Tone, Dark, and Magenta (Key B)">🎨 BG Mode</button>
@@ -112,6 +178,31 @@
       <div id="minimap-label">MINIMAP · CAMERA UP</div>
       <canvas id="minimap-canvas" width="192" height="192" aria-hidden="true"></canvas>
     </div>
+    <section id="ar-nav-panel" aria-label="AR navigation guidance" aria-hidden="true">
+      <div id="ar-nav-header">
+        <span id="ar-nav-title">🧭 AR NAVIGATION</span>
+        <button id="ar-nav-close" type="button" aria-label="Exit AR navigation">×</button>
+      </div>
+      <label for="ar-target-select">Destination</label>
+      <select id="ar-target-select">
+        <option value="">Choose a destination</option>
+      </select>
+      <div id="ar-guidance" aria-live="polite">
+        <div id="ar-compass" aria-hidden="true"><span id="ar-direction-arrow">↑</span></div>
+        <div>
+          <div id="ar-destination">Choose a destination</div>
+          <div id="ar-distance">—</div>
+          <div id="ar-route-status">Select a point of interest to begin.</div>
+        </div>
+      </div>
+      <div id="ar-controls" aria-label="Touch movement controls">
+        <button type="button" data-move="forward" aria-label="Move forward">↑</button>
+        <button type="button" data-move="left" aria-label="Move left">←</button>
+        <button type="button" data-move="back" aria-label="Move backward">↓</button>
+        <button type="button" data-move="right" aria-label="Move right">→</button>
+      </div>
+      <div id="ar-help">AR-style scene view · drag to look · WASD or on-screen arrows to move</div>
+    </section>
     <div id="overlay" class="hidden">
       <h1>13th Floor &mdash; Desktop Free Roaming</h1>
       <div class="cta">Click to enter &amp; walk around</div>
