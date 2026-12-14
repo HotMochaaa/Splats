@@ -190,6 +190,61 @@ function createRouteRibbonGeometry(waypoints, width) {
   return geometry;
 }
 
+function createChevronGeometry(width = 0.28, length = 0.22, thickness = 0.07) {
+  const shape = new THREE.Shape();
+  const halfW = width / 2;
+  shape.moveTo(0, length * 0.55);
+  shape.lineTo(halfW, -length * 0.45);
+  shape.lineTo(halfW - thickness, -length * 0.45);
+  shape.lineTo(0, length * 0.55 - thickness * 1.25);
+  shape.lineTo(-(halfW - thickness), -length * 0.45);
+  shape.lineTo(-halfW, -length * 0.45);
+  shape.closePath();
+
+  const geometry = new THREE.ShapeGeometry(shape);
+  geometry.rotateX(Math.PI / 2);
+  return geometry;
+}
+
+function createFloatingArrowGroup() {
+  const group = new THREE.Group();
+  const shaftGeo = new THREE.BoxGeometry(0.11, 0.04, 0.28);
+  shaftGeo.translate(0, 0, 0.02);
+  const headShape = new THREE.Shape();
+  headShape.moveTo(0, 0.24);
+  headShape.lineTo(0.18, -0.06);
+  headShape.lineTo(-0.18, -0.06);
+  headShape.closePath();
+  const headGeo = new THREE.ExtrudeGeometry(headShape, { depth: 0.04, bevelEnabled: false });
+  headGeo.rotateX(Math.PI / 2);
+  headGeo.translate(0, 0.02, 0.22);
+
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.92,
+    depthTest: false,
+    toneMapped: false,
+  });
+  const outlineMat = new THREE.MeshBasicMaterial({
+    color: 0xe0f2fe,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.55,
+    depthTest: false,
+    toneMapped: false,
+  });
+
+  const shaft = new THREE.Mesh(shaftGeo, mat);
+  const head = new THREE.Mesh(headGeo, mat);
+  const headOutline = new THREE.Mesh(headGeo, outlineMat);
+  shaft.renderOrder = 950;
+  head.renderOrder = 950;
+  headOutline.renderOrder = 951;
+  group.add(shaft, head, headOutline);
+  return group;
+}
+
 export class NavigationController {
   constructor(scene, camera, orbitControls, fpControls = null) {
     this.scene = scene;
@@ -218,6 +273,17 @@ export class NavigationController {
     this.guidanceIndex = 1;
     this.guidanceAdvanceRadius = 0.2;
     this.routeRenderY = 0.04;
+    this.isARMode = false;
+    this.chevronMeshes = [];
+    this.beaconMesh = null;
+    this.lookaheadPoint = null;
+    this.routeDirection = new THREE.Vector3(0, 0, -1);
+    this._lastRerouteTime = 0;
+    this._camForward = new THREE.Vector3();
+    this._camLocalPos = new THREE.Vector3();
+    this._camWorldQuat = new THREE.Quaternion();
+    this._sceneInvQuat = new THREE.Quaternion();
+    this.cameraPoseProvider = null;
 
     this.navGroup = new THREE.Group();
     this.navGroup.name = 'navigation-layer';
@@ -236,6 +302,11 @@ export class NavigationController {
       0.18,
     );
     this.guidanceGroup.add(this.guidanceArrow);
+
+    this.arGuideArrow = createFloatingArrowGroup();
+    this.arGuideArrow.name = 'ar-floating-guide-arrow';
+    this.arGuideArrow.visible = false;
+    this.guidanceGroup.add(this.arGuideArrow);
 
     this.debugGroup = new THREE.Group();
     this.debugGroup.name = 'debug-navmesh-layer';
@@ -643,10 +714,38 @@ export class NavigationController {
     });
   }
 
+  setCameraPoseProvider(provider) {
+    this.cameraPoseProvider = provider;
+  }
+
+  _getLocalCameraPosition() {
+    if (typeof this.cameraPoseProvider === 'function') {
+      const pose = this.cameraPoseProvider();
+      if (pose?.position) {
+        return this._camLocalPos.copy(pose.position);
+      }
+    }
+    this.scene.updateMatrixWorld();
+    this.camera.getWorldPosition(this._camLocalPos);
+    return this.scene.worldToLocal(this._camLocalPos);
+  }
+
+  _getLocalCameraForward() {
+    if (typeof this.cameraPoseProvider === 'function') {
+      const pose = this.cameraPoseProvider();
+      if (pose?.forward) {
+        return this._camForward.copy(pose.forward);
+      }
+    }
+    this.camera.getWorldDirection(this._camForward);
+    this.scene.getWorldQuaternion(this._sceneInvQuat).invert();
+    return this._camForward.applyQuaternion(this._sceneInvQuat);
+  }
+
   navigateToPOI(poiItem) {
     this.activePOI = poiItem;
     const name = poiItem.label || poiItem.name || 'selected POI';
-    const cameraPosition = this.camera.position;
+    const cameraPosition = this._getLocalCameraPosition();
     const navGrid = this.fpControls?.navGrid;
     const voxelGrid = this.fpControls?.voxelGrid;
     let grid = null;
@@ -735,6 +834,7 @@ export class NavigationController {
     this.guidanceAdvanceRadius = Math.max(grid.cellSize * 3, 0.2);
     this.routeRenderY = renderY;
     this.autoWalkHeight = cameraPosition.y;
+    this._lastRerouteTime = performance.now();
     this.minimap?.setRoute(displayPoints, poiItem.id);
     this.renderFloorPath(waypoints, name, route.distance, allowAutoWalk);
     this.guidanceGroup.visible = true;
@@ -742,13 +842,31 @@ export class NavigationController {
     return true;
   }
 
+  setARMode(enabled) {
+    this.isARMode = Boolean(enabled);
+    if (this.pathLine?.material) {
+      this.pathLine.material.depthTest = !this.isARMode;
+      this.pathLine.renderOrder = this.isARMode ? 900 : 0;
+    }
+    this.chevronMeshes.forEach((chevron) => {
+      chevron.material.depthTest = !this.isARMode;
+      chevron.renderOrder = this.isARMode ? 905 : 1;
+    });
+    if (this.beaconMesh) {
+      this.beaconMesh.renderOrder = this.isARMode ? 910 : 1;
+    }
+    this.arGuideArrow.visible = this.isARMode && this.guidanceGroup.visible;
+  }
+
   showRouteFailure(targetName, message) {
     this.clearPathVisuals();
     this.waypoints = [];
     this.routePoints = [];
+    this.lookaheadPoint = null;
     this.isAutoWalking = false;
     this.autoWalkCurrentSpeed = 0;
     this.guidanceGroup.visible = false;
+    this.arGuideArrow.visible = false;
     this.minimap?.setRoute([], this.activePOI?.id || null);
     this.targetNameEl.textContent = targetName;
     this.statsEl.textContent = message;
@@ -761,18 +879,56 @@ export class NavigationController {
     this.clearPathVisuals();
     this.waypoints = waypoints;
 
-    const geometry = createRouteRibbonGeometry(waypoints, 0.12);
+    const geometry = createRouteRibbonGeometry(waypoints, 0.14);
 
     this.pathLine = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-      color: 0x2563eb,
+      color: 0x0ea5e9,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.92,
       side: THREE.DoubleSide,
       depthWrite: false,
+      depthTest: !this.isARMode,
     }));
+    this.pathLine.renderOrder = this.isARMode ? 900 : 0;
     this.navGroup.add(this.pathLine);
 
-    // Add waypoint markers
+    // Add animated directional chevrons along each segment
+    const chevronGeo = createChevronGeometry(0.28, 0.22, 0.065);
+    let chevronIdx = 0;
+    for (let i = 1; i < waypoints.length; i++) {
+      const start = waypoints[i - 1];
+      const end = waypoints[i];
+      const segDx = end.x - start.x;
+      const segDz = end.z - start.z;
+      const segLen = Math.hypot(segDx, segDz);
+      if (segLen < 0.25) continue;
+      const yaw = Math.atan2(segDx, segDz);
+      const count = Math.max(1, Math.floor(segLen / 0.65));
+      for (let c = 0; c < count; c++) {
+        const t = (c + 0.5) / count;
+        const chevronMat = new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0.9,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          depthTest: !this.isARMode,
+        });
+        const chevron = new THREE.Mesh(chevronGeo, chevronMat);
+        chevron.position.set(
+          start.x + segDx * t,
+          this.routeRenderY + 0.015,
+          start.z + segDz * t,
+        );
+        chevron.rotation.y = yaw;
+        chevron.userData.chevronIndex = chevronIdx++;
+        chevron.renderOrder = this.isARMode ? 905 : 1;
+        this.navGroup.add(chevron);
+        this.chevronMeshes.push(chevron);
+      }
+    }
+
+    // Add waypoint rings
     const markerGeo = new THREE.RingGeometry(0.08, 0.12, 20);
     markerGeo.rotateX(-Math.PI / 2);
     const markerMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, side: THREE.DoubleSide });
@@ -783,6 +939,36 @@ export class NavigationController {
       ring.position.y = this.routeRenderY + 0.01;
       this.navGroup.add(ring);
     });
+
+    // Destination beacon ring + floating marker at target POI
+    const destPos = this.activePOI?.position;
+    if (Array.isArray(destPos) && destPos.length >= 3) {
+      const beaconRingGeo = new THREE.RingGeometry(0.24, 0.34, 28);
+      beaconRingGeo.rotateX(-Math.PI / 2);
+      const beaconRingMat = new THREE.MeshBasicMaterial({
+        color: 0x22d3ee,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const beaconRing = new THREE.Mesh(beaconRingGeo, beaconRingMat);
+      beaconRing.position.set(destPos[0], this.routeRenderY + 0.02, destPos[2]);
+      this.navGroup.add(beaconRing);
+
+      const diamondGeo = new THREE.OctahedronGeometry(0.14, 0);
+      const diamondMat = new THREE.MeshBasicMaterial({
+        color: 0x22d3ee,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      });
+      this.beaconMesh = new THREE.Mesh(diamondGeo, diamondMat);
+      this.beaconMesh.position.set(destPos[0], destPos[1] + 0.35, destPos[2]);
+      this.beaconMesh.userData.baseY = destPos[1] + 0.35;
+      this.beaconMesh.renderOrder = this.isARMode ? 910 : 1;
+      this.navGroup.add(this.beaconMesh);
+    }
 
     this.targetNameEl.textContent = targetName;
     this.statsEl.textContent = allowAutoWalk
@@ -799,10 +985,36 @@ export class NavigationController {
   updateGuidanceArrow() {
     if (this.routePoints.length < 2) {
       this.guidanceGroup.visible = false;
+      this.arGuideArrow.visible = false;
+      this.lookaheadPoint = null;
       return;
     }
 
-    const cameraPosition = this.camera.position;
+    const cameraPosition = this._getLocalCameraPosition();
+
+    // Find closest route point so walking shortcuts or minor deviations stay in sync
+    let closestIdx = 0;
+    let minDistSq = Infinity;
+    for (let i = 0; i < this.routePoints.length; i++) {
+      const [rx, rz] = this.routePoints[i];
+      const dSq = (rx - cameraPosition.x) ** 2 + (rz - cameraPosition.z) ** 2;
+      if (dSq < minDistSq) {
+        minDistSq = dSq;
+        closestIdx = i;
+      }
+    }
+
+    // Dynamic reroute in AR mode if user walks significantly off-path
+    if (this.isARMode && this.activePOI && minDistSq > 1.6 * 1.6) {
+      const now = performance.now();
+      if (now - this._lastRerouteTime > 1200) {
+        this._lastRerouteTime = now;
+        this.navigateToPOI(this.activePOI);
+        return;
+      }
+    }
+
+    this.guidanceIndex = Math.max(this.guidanceIndex, closestIdx);
     while (this.guidanceIndex < this.routePoints.length - 1) {
       const [x, z] = this.routePoints[this.guidanceIndex];
       if (Math.hypot(x - cameraPosition.x, z - cameraPosition.z) > this.guidanceAdvanceRadius) break;
@@ -811,24 +1023,97 @@ export class NavigationController {
 
     if (this.guidanceIndex >= this.routePoints.length - 1) {
       this.guidanceGroup.visible = false;
+      this.arGuideArrow.visible = false;
+      this.lookaheadPoint = this.routePoints[this.routePoints.length - 1];
       return;
     }
 
+    // Compute smooth lookahead point ~0.9m ahead along the route
+    let lookIdx = this.guidanceIndex;
+    let accumDist = 0;
+    while (lookIdx < this.routePoints.length - 1 && accumDist < 0.9) {
+      const [ax, az] = this.routePoints[lookIdx];
+      const [bx, bz] = this.routePoints[lookIdx + 1];
+      accumDist += Math.hypot(bx - ax, bz - az);
+      lookIdx++;
+    }
+    const lookPt = this.routePoints[lookIdx];
+    this.lookaheadPoint = lookPt;
+
     const currentPoint = this.routePoints[this.guidanceIndex];
-    const nextPoint = this.routePoints[this.guidanceIndex + 1];
-    const direction = new THREE.Vector3(
-      nextPoint[0] - currentPoint[0],
-      0,
-      nextPoint[1] - currentPoint[1],
-    ).normalize();
+    const dirX = lookPt[0] - cameraPosition.x;
+    const dirZ = lookPt[1] - cameraPosition.z;
+    const dirLen = Math.hypot(dirX, dirZ);
+    const direction = dirLen > 0.001
+      ? new THREE.Vector3(dirX / dirLen, 0, dirZ / dirLen)
+      : new THREE.Vector3(
+        lookPt[0] - currentPoint[0],
+        0,
+        lookPt[1] - currentPoint[1],
+      ).normalize();
+
+    if (direction.lengthSq() > 0.0001) {
+      this.routeDirection.copy(direction);
+    }
+
     this.guidanceArrow.position.set(
       currentPoint[0],
       this.routeRenderY + 0.04,
       currentPoint[1],
     );
-    this.guidanceArrow.setDirection(direction);
+    this.guidanceArrow.setDirection(this.routeDirection);
     this.guidanceArrow.setLength(0.8, 0.28, 0.18);
     this.guidanceGroup.visible = true;
+
+    // Position the 3D AR floating guide arrow ahead of the camera, aimed along routeDirection
+    if (this.isARMode) {
+      this._getLocalCameraForward();
+      this._camForward.y = 0;
+      if (this._camForward.lengthSq() < 0.0001) {
+        this._camForward.copy(this.routeDirection);
+      } else {
+        this._camForward.normalize();
+      }
+      const arrowY = Math.max(this.routeRenderY + 0.35, cameraPosition.y - 0.32);
+      this.arGuideArrow.position.set(
+        cameraPosition.x + this._camForward.x * 1.35,
+        arrowY,
+        cameraPosition.z + this._camForward.z * 1.35,
+      );
+      this.arGuideArrow.rotation.set(0, Math.atan2(this.routeDirection.x, this.routeDirection.z), 0);
+      this.arGuideArrow.visible = true;
+    } else {
+      this.arGuideArrow.visible = false;
+    }
+  }
+
+  getGuidanceState() {
+    if (!this.activePOI || !Array.isArray(this.activePOI.position)) {
+      return {
+        hasTarget: false,
+        targetName: null,
+        hasRoute: false,
+        distanceToTarget: Infinity,
+        lookaheadPoint: null,
+        routeDirection: null,
+        arrived: false,
+      };
+    }
+    const camLocal = this._getLocalCameraPosition();
+    const tp = this.activePOI.position;
+    const dx = tp[0] - camLocal.x;
+    const dz = tp[2] - camLocal.z;
+    const distanceToTarget = Math.hypot(dx, dz);
+    const hasRoute = this.routePoints.length > 1;
+    return {
+      hasTarget: true,
+      targetName: this.activePOI.label || this.activePOI.name || 'Destination',
+      hasRoute,
+      distanceToTarget,
+      lookaheadPoint: this.lookaheadPoint,
+      routeDirection: hasRoute ? this.routeDirection.clone() : null,
+      arrived: distanceToTarget < 0.75,
+    };
   }
 
   toggleAutoWalk() {
@@ -851,6 +1136,8 @@ export class NavigationController {
   }
 
   clearPathVisuals() {
+    this.chevronMeshes = [];
+    this.beaconMesh = null;
     while (this.navGroup.children.length > 0) {
       const child = this.navGroup.children[0];
       if (child.geometry) child.geometry.dispose();
@@ -864,8 +1151,10 @@ export class NavigationController {
     this.autoWalkCurrentSpeed = 0;
     this.activePOI = null;
     this.routePoints = [];
+    this.lookaheadPoint = null;
     this.clearPathVisuals();
     this.guidanceGroup.visible = false;
+    this.arGuideArrow.visible = false;
     this.hudPill.style.display = 'none';
     this.waypoints = [];
     this.minimap?.setRoute([], null);
@@ -875,6 +1164,16 @@ export class NavigationController {
     this.pulseTime += dt;
     if (this.pathLine && this.pathLine.material) {
       this.pathLine.material.opacity = 0.75 + 0.25 * Math.sin(this.pulseTime * 4.0);
+    }
+    if (this.chevronMeshes.length) {
+      for (const chevron of this.chevronMeshes) {
+        const phase = this.pulseTime * 5.0 - (chevron.userData.chevronIndex || 0) * 0.65;
+        chevron.material.opacity = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(phase));
+      }
+    }
+    if (this.beaconMesh) {
+      this.beaconMesh.rotation.y += dt * 1.8;
+      this.beaconMesh.position.y = (this.beaconMesh.userData.baseY ?? 1.5) + Math.sin(this.pulseTime * 3.0) * 0.08;
     }
 
     this.updateGuidanceArrow();

@@ -13,6 +13,12 @@ export class POIManager {
     this.searchQuery = '';
     this.selectedPOIId = null;
     this.minimap = null;
+    this.isARMode = false;
+    this.onSelectCallback = null;
+    this._tempWorld = new THREE.Vector3();
+    this._tempCam = new THREE.Vector3();
+    this._tempProj = new THREE.Vector3();
+    this._camWorldPos = new THREE.Vector3();
 
     this.zoneGroup = new THREE.Group();
     this.zoneGroup.name = 'poi-zone-polygons';
@@ -185,8 +191,9 @@ export class POIManager {
         display: flex;
         align-items: center;
         gap: 5px;
+        white-space: nowrap;
         box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-        transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        transition: transform 0.15s ease, border-color 0.15s ease;
         user-select: none;
       `;
 
@@ -198,7 +205,9 @@ export class POIManager {
       el.innerHTML = `
         <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${dotColor};"></span>
         <span>${item.label}</span>
+        <span class="poi-dist" style="display:none; color:#7dd3fc; font-size:10px; font-weight:600;"></span>
       `;
+      const distEl = el.querySelector('.poi-dist');
 
       el.addEventListener('mouseenter', () => {
         el.style.transform = 'translate(-50%, -105%) scale(1.08)';
@@ -207,12 +216,17 @@ export class POIManager {
       });
       el.addEventListener('mouseleave', () => {
         el.style.transform = 'translate(-50%, -100%) scale(1.0)';
-        el.style.borderColor = '#60a5fa';
-        el.style.zIndex = '15';
+        el.style.borderColor = item.id === this.selectedPOIId ? '#38bdf8' : '#60a5fa';
+        el.style.zIndex = item.id === this.selectedPOIId ? '22' : '15';
       });
 
-      el.addEventListener('click', () => {
-        this.focusOnPOI(item);
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (this.isARMode) {
+          this.selectPOI(item);
+        } else {
+          this.focusOnPOI(item);
+        }
       });
 
       this.markerOverlay.appendChild(el);
@@ -220,6 +234,7 @@ export class POIManager {
       this.markers.push({
         data: item,
         element: el,
+        distEl,
         posWorld: posWorld
       });
     });
@@ -290,11 +305,34 @@ export class POIManager {
     this.navController = navController;
   }
 
+  setOnSelect(callback) {
+    this.onSelectCallback = callback;
+  }
+
+  setARMode(enabled) {
+    this.isARMode = Boolean(enabled);
+    this.markers.forEach((m) => {
+      if (m.distEl) {
+        m.distEl.style.display = this.isARMode ? 'inline' : 'none';
+      }
+      const selected = m.data.id === this.selectedPOIId;
+      m.element.style.borderColor = selected ? '#22d3ee' : '#60a5fa';
+      m.element.style.background = selected
+        ? 'rgba(8, 47, 73, 0.94)'
+        : 'rgba(15, 23, 42, 0.84)';
+      m.element.style.zIndex = selected ? '22' : '15';
+    });
+  }
+
   selectPOI(item) {
     this.selectedPOIId = item.id;
     this.minimap?.setRoute([], item.id);
     this.navController?.navigateToPOI(item);
     this.updateResultsList();
+    this.setARMode(this.isARMode);
+    if (typeof this.onSelectCallback === 'function') {
+      this.onSelectCallback(item);
+    }
   }
 
   focusOnPOI(item) {
@@ -344,29 +382,61 @@ export class POIManager {
   update() {
     if (!this.markers.length) return;
 
-    const tempV = new THREE.Vector3();
-    const widthHalf = window.innerWidth / 2;
-    const heightHalf = window.innerHeight / 2;
+    const xrPresenting = Boolean(this.renderer?.xr?.isPresenting);
+    const xrCam = xrPresenting ? this.renderer.xr.getCamera() : null;
+    const activeCam = (xrCam?.cameras && xrCam.cameras.length > 0)
+      ? xrCam.cameras[0]
+      : (xrCam || this.camera);
+
+    // Ensure world anchor and camera matrices are current before projecting
+    this.scene.updateMatrixWorld();
+    if (!xrPresenting) {
+      activeCam.updateMatrixWorld();
+    } else {
+      activeCam.matrixWorldInverse.copy(activeCam.matrixWorld).invert();
+    }
+    activeCam.getWorldPosition(this._camWorldPos);
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const widthHalf = width / 2;
+    const heightHalf = height / 2;
+    const nearLimit = -Math.max(activeCam.near || 0.05, 0.05);
 
     const screenPositions = [];
 
     this.markers.forEach((m, idx) => {
       if (m.element.style.display === 'none') return;
 
-      tempV.copy(m.posWorld);
-      tempV.project(this.camera);
-
-      if (tempV.z > 1.0) {
+      this._tempWorld.copy(m.posWorld).applyMatrix4(this.scene.matrixWorld);
+      this._tempCam.copy(this._tempWorld).applyMatrix4(activeCam.matrixWorldInverse);
+      // Behind camera or nearer than near clipping plane
+      if (this._tempCam.z >= nearLimit) {
         m.element.style.opacity = '0';
+        m.element.style.visibility = 'hidden';
+        m.element.style.pointerEvents = 'none';
         return;
       }
 
-      m.element.style.opacity = '1';
-      let x = (tempV.x * widthHalf) + widthHalf;
-      let y = -(tempV.y * heightHalf) + heightHalf;
+      this._tempProj.copy(this._tempCam).applyMatrix4(activeCam.projectionMatrix);
+      let x = (this._tempProj.x * widthHalf) + widthHalf;
+      let y = -(this._tempProj.y * heightHalf) + heightHalf;
+
+      if (!Number.isFinite(x) || !Number.isFinite(y)
+        || x < -100 || x > width + 100 || y < -80 || y > height + 80) {
+        m.element.style.opacity = '0';
+        m.element.style.visibility = 'hidden';
+        m.element.style.pointerEvents = 'none';
+        return;
+      }
+
+      if (this.isARMode && m.distEl) {
+        const dist = this._camWorldPos.distanceTo(this._tempWorld);
+        m.distEl.textContent = `${dist.toFixed(1)}m`;
+      }
 
       // Anti-overlap decluttering: offset overlapping markers
-      for (let prev of screenPositions) {
+      for (const prev of screenPositions) {
         const dx = Math.abs(x - prev.x);
         const dy = Math.abs(y - prev.y);
         if (dx < 120 && dy < 32) {
@@ -376,6 +446,9 @@ export class POIManager {
 
       screenPositions.push({ x, y, idx });
 
+      m.element.style.visibility = 'visible';
+      m.element.style.opacity = '1';
+      m.element.style.pointerEvents = 'auto';
       m.element.style.left = `${x}px`;
       m.element.style.top = `${y}px`;
     });

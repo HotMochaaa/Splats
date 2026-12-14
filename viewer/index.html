@@ -18,28 +18,43 @@
         pointer-events: none;
       }
       #ar-live-overlay.visible { display: block; }
+      #ar-live-hud-top {
+        position: absolute; left: 50%; top: 64px; transform: translateX(-50%);
+        display: flex; align-items: center; gap: 12px;
+        width: min(380px, calc(100vw - 24px)); padding: 10px 14px;
+        color: #fff; background: rgba(8, 15, 25, 0.78);
+        border: 1px solid rgba(125, 211, 252, 0.65); border-radius: 16px;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+        backdrop-filter: blur(10px);
+      }
       #ar-live-arrow {
-        position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
-        width: 92px; height: 92px; display: grid; place-items: center;
+        flex: 0 0 48px; width: 48px; height: 48px; display: grid; place-items: center;
         border-radius: 50%; color: #fff;
-        background: rgba(2, 132, 199, 0.72);
+        background: rgba(2, 132, 199, 0.85);
         border: 2px solid rgba(186, 230, 253, 0.95);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-        font-size: 52px; line-height: 1;
-        transition: transform 0.12s ease-out;
-        text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+        font-size: 26px; line-height: 1;
+        transition: transform 0.1s ease-out;
+        text-shadow: 0 2px 6px rgba(0,0,0,0.7);
       }
       #ar-live-label {
-        position: absolute; left: 50%; bottom: 176px; transform: translateX(-50%);
-        width: min(310px, calc(100vw - 32px)); text-align: center;
-        color: #fff; background: rgba(8, 15, 25, 0.82);
-        border: 1px solid rgba(125, 211, 252, 0.6); border-radius: 12px;
-        padding: 8px 12px; font-size: 13px;
-        backdrop-filter: blur(8px);
+        min-width: 0; flex: 1; text-align: left;
+        color: #fff; font-size: 12px; line-height: 1.35;
       }
-      #ar-calibrate {
-        pointer-events: auto;
+      #ar-live-name { display: block; font-size: 13px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #ar-live-turn { font-size: 13px; font-weight: 700; color: #38bdf8; }
+      #ar-live-status { font-size: 11px; color: #cbd5e1; }
+      #ar-tracking-badge {
+        display: inline-block; margin-top: 2px; padding: 1px 7px; border-radius: 999px;
+        background: rgba(14, 165, 233, 0.2); border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #bae6fd; font-size: 10px; font-weight: 600;
       }
+      .ar-action-row {
+        display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+      }
+      .ar-action-row .btn { flex: 1 1 auto; text-align: center; font-size: 12px; padding: 7px 8px; }
+      #ar-walk-hold { touch-action: none; user-select: none; }
+      #ar-walk-hold:active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+      #ar-calibrate { pointer-events: auto; }
 
       #overlay {
         position: fixed; inset: 0; display: flex; flex-direction: column;
@@ -130,10 +145,17 @@
         border: 0; border-radius: 6px; padding: 3px 8px; color: #cbd5e1;
         background: #263445; font-size: 16px; cursor: pointer;
       }
-      #ar-target-select {
-        width: 100%; padding: 9px 10px; color: #f8fafc;
+      #ar-target-select,
+      #ar-start-select {
+        width: 100%; padding: 8px 10px; color: #f8fafc;
         background: #17212d; border: 1px solid #475569; border-radius: 8px;
         font: inherit;
+      }
+      .ar-select-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      }
+      .ar-field-label {
+        display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;
       }
       #ar-guidance { display: flex; align-items: center; gap: 14px; min-height: 76px; }
       #ar-compass {
@@ -164,8 +186,8 @@
       .ar-navigation-active #poi-hud,
       .ar-navigation-active #nav-hud-pill,
       .ar-navigation-active #btn-collision-boxes { display: none !important; }
-      .ar-navigation-active #app { visibility: hidden; }
-      .ar-navigation-active #app canvas { touch-action: none; }
+      .ar-navigation-active #app { z-index: 2; }
+      .ar-navigation-active #app canvas { touch-action: none; background: transparent !important; }
       @media (pointer: coarse) {
         #ar-controls { display: grid; }
         #ar-nav-panel { bottom: 10px; }
@@ -259,13 +281,18 @@
           font-size: 10px !important;
           transform: translate(-50%, -100%);
         }
+        #ar-live-hud-top {
+          top: calc(62px + env(safe-area-inset-top));
+          width: calc(100vw - 16px);
+          padding: 8px 10px;
+        }
         #ar-nav-panel {
           left: max(8px, env(safe-area-inset-left));
           right: max(8px, env(safe-area-inset-right));
           bottom: max(8px, env(safe-area-inset-bottom));
           width: auto;
           transform: none;
-          max-height: calc(58vh - env(safe-area-inset-bottom));
+          max-height: calc(52vh - env(safe-area-inset-bottom));
           overflow-y: auto;
           gap: 7px;
           padding: 10px 12px;
@@ -273,10 +300,11 @@
           -webkit-overflow-scrolling: touch;
         }
         #ar-nav-close { min-width: 44px; min-height: 44px; }
-        #ar-target-select {
-          min-height: 44px;
-          padding: 8px 10px;
-          font-size: 16px;
+        #ar-target-select,
+        #ar-start-select {
+          min-height: 40px;
+          padding: 6px 8px;
+          font-size: 14px;
         }
         #ar-guidance { min-height: 68px; }
         #ar-compass { flex-basis: 64px; width: 64px; height: 64px; }
@@ -312,10 +340,15 @@
     <div id="app"></div>
     <video id="ar-camera-feed" muted autoplay playsinline></video>
     <div id="ar-live-overlay" aria-hidden="true">
-      <div id="ar-live-arrow">↑</div>
-      <div id="ar-live-label">
-        <strong id="ar-live-name">Choose a destination</strong>
-        <div id="ar-live-status">Starting phone camera…</div>
+      <div id="ar-live-hud-top">
+        <div id="ar-live-arrow">↑</div>
+        <div id="ar-live-label">
+          <strong id="ar-live-name">Tap a destination or floating POI</strong>
+          <div id="ar-live-turn">Pan phone to see anchored POIs</div>
+          <div id="ar-live-status">Starting phone camera…</div>
+          <span id="ar-tracking-badge">Initializing AR…</span>
+          <button id="ar-enable-sensors" type="button" class="btn" hidden style="pointer-events:auto;margin-top:6px;padding:4px 10px;font-size:11px;background:#0369a1;border-color:#38bdf8;color:#fff;">🔓 Enable 3D Sensors</button>
+        </div>
       </div>
     </div>
     <div id="crosshair"></div>
@@ -351,12 +384,26 @@
     <section id="ar-nav-panel" aria-label="AR navigation guidance" aria-hidden="true">
       <div id="ar-nav-header">
         <span id="ar-nav-title">🧭 AR NAVIGATION</span>
-        <button id="ar-nav-close" type="button" aria-label="Exit AR navigation">×</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="ar-twin-toggle" type="button" class="btn" style="display:none;padding:3px 8px;font-size:11px;" title="Toggle 3D digital twin overlay over live camera">👁 3D Twin: OFF</button>
+          <button id="ar-webxr-btn" type="button" class="btn" hidden style="padding:3px 8px;font-size:11px;" title="Upgrade to 6DoF WebXR SLAM tracking">🎯 6DoF WebXR</button>
+          <button id="ar-nav-close" type="button" aria-label="Exit AR navigation">×</button>
+        </div>
       </div>
-      <label for="ar-target-select">Destination</label>
-      <select id="ar-target-select">
-        <option value="">Choose a destination</option>
-      </select>
+      <div class="ar-select-grid">
+        <div>
+          <label class="ar-field-label" for="ar-start-select">My Position</label>
+          <select id="ar-start-select">
+            <option value="__start__">📍 Scene Start</option>
+          </select>
+        </div>
+        <div>
+          <label class="ar-field-label" for="ar-target-select">Destination</label>
+          <select id="ar-target-select">
+            <option value="">Choose a destination</option>
+          </select>
+        </div>
+      </div>
       <div id="ar-guidance" aria-live="polite">
         <div id="ar-compass" aria-hidden="true"><span id="ar-direction-arrow">↑</span></div>
         <div>
@@ -365,8 +412,11 @@
           <div id="ar-route-status">Select a point of interest to begin.</div>
         </div>
       </div>
-      <button id="ar-calibrate" type="button" class="btn">📍 Align at scene start</button>
-      <div id="ar-help">Live camera navigation · point the phone forward and rotate toward the arrow</div>
+      <div class="ar-action-row">
+        <button id="ar-calibrate" type="button" class="btn">📍 Align View</button>
+        <button id="ar-walk-hold" type="button" class="btn">👣 Hold to Walk</button>
+      </div>
+      <div id="ar-help">POIs &amp; 3D path follow your camera · drag horizontally to fine-tune yaw</div>
     </section>
     <div id="overlay" class="hidden">
       <h1>13th Floor &mdash; Desktop Free Roaming</h1>

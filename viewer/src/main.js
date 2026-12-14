@@ -36,7 +36,7 @@ const hudCam = document.getElementById('hud-cam');
 const hudFps = document.getElementById('hud-fps');
 const hudError = document.getElementById('hud-error');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -53,6 +53,9 @@ try {
 }
 
 const scene = new THREE.Scene();
+const worldGroup = new THREE.Group();
+worldGroup.name = 'ar-world-anchor';
+scene.add(worldGroup);
 
 let bgModeIndex = 0;
 const bgColors = [
@@ -66,19 +69,16 @@ const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerH
 
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { NavigationController } from './navigation.js';
+import { ARNavigationController } from './arNavigation.js';
 
 let fpControls = null;
 let orbitControls = null;
 let poiManager = null;
 let navigationController = null;
+let arController = null;
 let minimap = null;
 let activeMode = 'orbit';
 let angleLimitActive = false;
-let updateARGuidance = () => {};
-let arStream = null;
-let arOrientationHeading = null;
-let arCompassOffset = 0;
-let arOrientationHandler = null;
 const clock = new THREE.Clock();
 
 async function init() {
@@ -98,13 +98,14 @@ async function init() {
   });
 
   minimap = new Minimap(document.getElementById('minimap-canvas'), camera, config.bounds);
-  scene.add(root);
+  worldGroup.add(root);
   window._scene = scene;
+  window._worldGroup = worldGroup;
   window._root = root;
   window._camera = camera;
   window._renderer = renderer;
 
-  poiManager = new POIManager(scene, camera, renderer, appEl);
+  poiManager = new POIManager(worldGroup, camera, renderer, appEl);
   poiManager.setMinimap(minimap);
   await poiManager.loadPOILabels(activeScene);
 
@@ -133,7 +134,7 @@ async function init() {
   orbitControls.maxDistance = config.id === '13th-floor' ? 45.0 : 8.0;
   window._orbitControls = orbitControls;
 
-  navigationController = new NavigationController(scene, camera, orbitControls);
+  navigationController = new NavigationController(worldGroup, camera, orbitControls);
   navigationController.setMinimap(minimap);
   navigationController.setCollisionBounds(config.bounds);
   window._navigationController = navigationController;
@@ -152,176 +153,6 @@ async function init() {
       views_count: 0,
     })));
   }
-
-  const arTargetSelect = document.getElementById('ar-target-select');
-  const arPanel = document.getElementById('ar-nav-panel');
-  const arDirectionArrow = document.getElementById('ar-direction-arrow');
-  const arDestination = document.getElementById('ar-destination');
-  const arDistance = document.getElementById('ar-distance');
-  const arRouteStatus = document.getElementById('ar-route-status');
-  const arCameraFeed = document.getElementById('ar-camera-feed');
-  const arLiveOverlay = document.getElementById('ar-live-overlay');
-  const arLiveArrow = document.getElementById('ar-live-arrow');
-  const arLiveName = document.getElementById('ar-live-name');
-  const arLiveStatus = document.getElementById('ar-live-status');
-  const arCalibrate = document.getElementById('ar-calibrate');
-  const btnArNav = document.getElementById('btn-ar-nav');
-  const arForward = new THREE.Vector3();
-  const arRight = new THREE.Vector3();
-  const arToTarget = new THREE.Vector3();
-
-  async function requestOrientationPermission() {
-    if (typeof DeviceOrientationEvent !== 'undefined'
-      && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      try {
-        const result = await DeviceOrientationEvent.requestPermission();
-        if (result !== 'granted') {
-          arLiveStatus.textContent = 'Orientation permission denied';
-          arRouteStatus.textContent = 'Camera active · compass permission denied';
-        }
-      } catch (error) {
-        arLiveStatus.textContent = 'Orientation permission unavailable';
-        arRouteStatus.textContent = 'Camera active · compass unavailable';
-      }
-    }
-  }
-
-  arOrientationHandler = (event) => {
-    if (Number.isFinite(event.webkitCompassHeading)) {
-      arOrientationHeading = event.webkitCompassHeading;
-    } else if (Number.isFinite(event.alpha)) {
-      arOrientationHeading = (360 - event.alpha) % 360;
-    }
-  };
-
-  async function startLiveARCamera() {
-    arCameraFeed.style.display = 'block';
-    arLiveOverlay.classList.add('visible');
-    arLiveOverlay.setAttribute('aria-hidden', 'false');
-    arLiveStatus.textContent = 'Starting phone camera…';
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      arLiveStatus.textContent = 'Camera access requires HTTPS and a supported browser';
-      arRouteStatus.textContent = 'Phone camera unavailable';
-      return;
-    }
-
-    try {
-      await requestOrientationPermission();
-      arStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
-      arCameraFeed.srcObject = arStream;
-      await arCameraFeed.play();
-      window.addEventListener('deviceorientation', arOrientationHandler, true);
-      arLiveStatus.textContent = arOrientationHeading === null
-        ? 'Camera live · move slowly to establish compass'
-        : 'Camera live · compass active';
-      arRouteStatus.textContent = arOrientationHeading === null
-        ? 'Camera live · waiting for compass'
-        : 'Camera live · following route';
-    } catch (error) {
-      arLiveStatus.textContent = `Camera unavailable: ${error.message || error}`;
-      arRouteStatus.textContent = 'Camera permission is required';
-    }
-  }
-
-  function stopLiveARCamera() {
-    window.removeEventListener('deviceorientation', arOrientationHandler, true);
-    if (arStream) {
-      arStream.getTracks().forEach((track) => track.stop());
-      arStream = null;
-    }
-    arCameraFeed.pause();
-    arCameraFeed.srcObject = null;
-    arCameraFeed.style.display = 'none';
-    arLiveOverlay.classList.remove('visible');
-    arLiveOverlay.setAttribute('aria-hidden', 'true');
-  }
-
-  arTargetSelect.replaceChildren(new Option(
-    poiManager.poiData.length ? 'Choose a destination' : 'No destinations in this scene',
-    '',
-  ));
-  arTargetSelect.disabled = poiManager.poiData.length === 0;
-  for (const poi of poiManager.poiData) {
-    const option = new Option(poi.label || poi.name || poi.id, poi.id);
-    arTargetSelect.add(option);
-  }
-  updateARGuidance = () => {
-    const target = poiManager.poiData.find((poi) => poi.id === poiManager.selectedPOIId);
-    if (!target || !Array.isArray(target.position) || target.position.length < 3) {
-      arDestination.textContent = poiManager.poiData.length
-        ? 'Choose a destination'
-        : 'No destinations configured';
-      arDistance.textContent = '—';
-      arDirectionArrow.style.transform = 'rotate(0deg)';
-      arRouteStatus.textContent = poiManager.poiData.length
-        ? 'Select a point of interest to begin.'
-        : 'This scene has no saved points of interest.';
-      return;
-    }
-
-    arDestination.textContent = target.label || target.name || 'Destination';
-    const targetPosition = target.position;
-    let directionX = targetPosition[0] - camera.position.x;
-    let directionZ = targetPosition[2] - camera.position.z;
-    const route = navigationController.activePOI?.id === target.id
-      && navigationController.routePoints.length > 1;
-    if (route) {
-      const waypoint = navigationController.routePoints[
-        Math.min(navigationController.guidanceIndex, navigationController.routePoints.length - 1)
-      ];
-      const waypointX = waypoint[0] - camera.position.x;
-      const waypointZ = waypoint[1] - camera.position.z;
-      if (Math.hypot(waypointX, waypointZ) > 0.001) {
-        directionX = waypointX;
-        directionZ = waypointZ;
-      }
-    }
-
-    const distance = Math.hypot(targetPosition[0] - camera.position.x, targetPosition[2] - camera.position.z);
-    arDistance.textContent = `${distance.toFixed(1)} units`;
-    camera.getWorldDirection(arForward);
-    arForward.y = 0;
-    arForward.normalize();
-    arRight.set(-arForward.z, 0, arForward.x);
-    arToTarget.set(directionX, 0, directionZ);
-    const heading = Math.atan2(arToTarget.dot(arRight), arToTarget.dot(arForward));
-    const sceneHeading = (THREE.MathUtils.radToDeg(Math.atan2(directionX, directionZ)) + 360) % 360;
-    let liveHeading = THREE.MathUtils.radToDeg(heading);
-    if (arOrientationHeading !== null) {
-      liveHeading = ((sceneHeading - arOrientationHeading + arCompassOffset + 540) % 360) - 180;
-    }
-    arDirectionArrow.style.transform = `rotate(${THREE.MathUtils.radToDeg(heading)}deg)`;
-    arLiveArrow.style.transform = `translate(-50%, -50%) rotate(${liveHeading}deg)`;
-    arLiveName.textContent = target.label || target.name || 'Destination';
-    arLiveStatus.textContent = arOrientationHeading === null
-      ? 'Waiting for phone compass'
-      : route
-        ? `${distance.toFixed(1)} units · follow the route`
-        : `${distance.toFixed(1)} units · direct bearing`;
-    arRouteStatus.textContent = distance < 0.6
-      ? 'You are at the destination.'
-      : route
-        ? 'Mapped route · follow the blue floor path.'
-        : 'Direct bearing only · no mapped route is available.';
-  };
-  arTargetSelect.addEventListener('change', () => {
-    const target = poiManager.poiData.find((poi) => poi.id === arTargetSelect.value);
-    if (target) {
-      poiManager.selectPOI(target);
-    } else {
-      poiManager.selectedPOIId = null;
-      navigationController.clearPath();
-    }
-    updateARGuidance();
-  });
 
   if (poiManager) {
     poiManager.setControls(orbitControls);
@@ -344,6 +175,44 @@ async function init() {
   }
   window._fpControls = fpControls;
   scene.add(fpControls.object);
+
+  const arPanel = document.getElementById('ar-nav-panel');
+  const btnArNav = document.getElementById('btn-ar-nav');
+  const arForward = new THREE.Vector3();
+  arController = new ARNavigationController({
+    scene,
+    worldGroup,
+    camera,
+    renderer,
+    root,
+    fpControls,
+    poiManager,
+    navigationController,
+    config,
+    getDefaultBgColor: () => new THREE.Color(bgColors[bgModeIndex].color),
+    dom: {
+      panel: arPanel,
+      targetSelect: document.getElementById('ar-target-select'),
+      startSelect: document.getElementById('ar-start-select'),
+      directionArrow: document.getElementById('ar-direction-arrow'),
+      destinationEl: document.getElementById('ar-destination'),
+      distanceEl: document.getElementById('ar-distance'),
+      routeStatusEl: document.getElementById('ar-route-status'),
+      cameraFeed: document.getElementById('ar-camera-feed'),
+      liveOverlay: document.getElementById('ar-live-overlay'),
+      liveArrow: document.getElementById('ar-live-arrow'),
+      liveName: document.getElementById('ar-live-name'),
+      liveStatus: document.getElementById('ar-live-status'),
+      liveTurnPrompt: document.getElementById('ar-live-turn'),
+      trackingBadge: document.getElementById('ar-tracking-badge'),
+      calibrateBtn: document.getElementById('ar-calibrate'),
+      twinToggleBtn: document.getElementById('ar-twin-toggle'),
+      walkHoldBtn: document.getElementById('ar-walk-hold'),
+      webxrBtn: document.getElementById('ar-webxr-btn'),
+      enableSensorsBtn: document.getElementById('ar-enable-sensors'),
+    },
+  });
+  window._arController = arController;
 
   const btn13thFloor = document.getElementById('btn-13th-floor');
   const btnV3dSuperclean = document.getElementById('btn-v3d-superclean');
@@ -434,6 +303,7 @@ async function init() {
   });
 
   function setMode(mode) {
+    const prevMode = activeMode;
     activeMode = mode;
     const arActive = mode === 'ar';
     document.body.classList.toggle('ar-navigation-active', arActive);
@@ -443,7 +313,7 @@ async function init() {
     btnArNav?.setAttribute('aria-pressed', String(arActive));
     if (mode === 'orbit') {
       document.exitPointerLock?.();
-      stopLiveARCamera();
+      arController?.stop();
       orbitControls.enabled = true;
       btnOrbit?.classList.add('active');
       btnWalk?.classList.remove('active');
@@ -457,12 +327,10 @@ async function init() {
       btnOrbit?.classList.remove('active');
       overlay?.classList.add('hidden');
       crosshair.style.display = 'none';
-      arTargetSelect.value = poiManager.selectedPOIId || '';
       hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'} [AR Navigation]`;
-      startLiveARCamera();
-      updateARGuidance();
+      arController?.start(prevMode === 'orbit');
     } else {
-      stopLiveARCamera();
+      arController?.stop();
       orbitControls.enabled = false;
       btnWalk?.classList.add('active');
       btnOrbit?.classList.remove('active');
@@ -491,7 +359,9 @@ async function init() {
 
   function cycleBg() {
     bgModeIndex = (bgModeIndex + 1) % bgColors.length;
-    scene.background = new THREE.Color(bgColors[bgModeIndex].color);
+    if (!arController?.active || (!arController.hasLiveCamera && !arController.xrSession)) {
+      scene.background = new THREE.Color(bgColors[bgModeIndex].color);
+    }
     console.log('[BG Mode]', bgColors[bgModeIndex].name);
   }
   btnBgToggle?.addEventListener('click', cycleBg);
@@ -548,66 +418,10 @@ async function init() {
       setMode('orbit');
       return;
     }
-    if (activeMode === 'orbit') fpControls.reset();
     setMode('ar');
   });
   document.getElementById('ar-nav-close')?.addEventListener('click', () => btnArNav?.click());
-  arCalibrate?.addEventListener('click', () => {
-    fpControls.reset();
-    camera.getWorldDirection(arForward);
-    arForward.y = 0;
-    arForward.normalize();
-    const sceneForwardHeading = (THREE.MathUtils.radToDeg(Math.atan2(arForward.x, arForward.z)) + 360) % 360;
-    if (arOrientationHeading !== null) {
-      arCompassOffset = (arOrientationHeading - sceneForwardHeading + 360) % 360;
-      arLiveStatus.textContent = 'Aligned at scene start · compass and route active';
-      arRouteStatus.textContent = 'Start position aligned · route active';
-    } else {
-      arLiveStatus.textContent = 'Move phone until compass becomes available';
-      arRouteStatus.textContent = 'Waiting for phone compass';
-    }
-    updateARGuidance();
-  });
   btnReset?.addEventListener('click', frameBoundingBox);
-
-  let arLookPointerId = null;
-  let arLookX = 0;
-  let arLookY = 0;
-  renderer.domElement.addEventListener('pointerdown', (event) => {
-    if (activeMode !== 'ar') return;
-    arLookPointerId = event.pointerId;
-    arLookX = event.clientX;
-    arLookY = event.clientY;
-    renderer.domElement.setPointerCapture?.(event.pointerId);
-  });
-  renderer.domElement.addEventListener('pointermove', (event) => {
-    if (activeMode !== 'ar' || event.pointerId !== arLookPointerId) return;
-    const deltaX = event.clientX - arLookX;
-    const deltaY = event.clientY - arLookY;
-    arLookX = event.clientX;
-    arLookY = event.clientY;
-    camera.rotation.order = 'YXZ';
-    camera.rotation.y -= deltaX * 0.004;
-    camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x - deltaY * 0.004, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
-    event.preventDefault();
-  });
-  const stopARLook = (event) => {
-    if (event.pointerId === arLookPointerId) arLookPointerId = null;
-  };
-  renderer.domElement.addEventListener('pointerup', stopARLook);
-  renderer.domElement.addEventListener('pointercancel', stopARLook);
-  document.querySelectorAll('#ar-controls [data-move]').forEach((button) => {
-    const key = button.getAttribute('data-move');
-    const stopMoving = () => { fpControls.keys[key] = false; };
-    button.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      fpControls.keys[key] = true;
-      button.setPointerCapture?.(event.pointerId);
-    });
-    button.addEventListener('pointerup', stopMoving);
-    button.addEventListener('pointercancel', stopMoving);
-    button.addEventListener('lostpointercapture', stopMoving);
-  });
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Tab') {
@@ -633,21 +447,20 @@ async function init() {
     }
   );
 
-  animate();
+  renderer.setAnimationLoop(animate);
 }
 
 let fpsAccum = 0, fpsFrames = 0, fpsTimer = 0;
 
-function animate() {
-  requestAnimationFrame(animate);
+function animate(_time, xrFrame) {
   const dt = Math.min(clock.getDelta(), 0.1);
-  if ((activeMode === 'fp' || activeMode === 'ar') && fpControls) fpControls.update(dt);
+  if (activeMode === 'fp' && fpControls) fpControls.update(dt);
+  if (activeMode === 'ar' && arController) arController.update(dt, xrFrame);
   if (activeMode === 'orbit' && orbitControls) orbitControls.update();
-  if (poiManager) poiManager.update();
   if (navigationController) navigationController.update(dt);
-  if (activeMode === 'ar') updateARGuidance();
   if (minimap) minimap.update();
   renderer.render(scene, camera);
+  if (poiManager) poiManager.update();
 
   fpsAccum += dt; fpsFrames++; fpsTimer += dt;
   if (fpsTimer >= 0.5) {
