@@ -27,6 +27,8 @@ const SCENE_URL = activeScene.endsWith('.json') ? `/scenes/${activeScene}` : `/s
 const appEl = document.getElementById('app');
 const overlay = document.getElementById('overlay');
 const crosshair = document.getElementById('crosshair');
+const sceneTransition = document.getElementById('scene-transition');
+const sceneTransitionLabel = document.getElementById('scene-transition-label');
 const hudScene = document.getElementById('hud-scene');
 const hudRenderer = document.getElementById('hud-renderer');
 const hudModel = document.getElementById('hud-model');
@@ -230,6 +232,21 @@ async function init() {
 
   btnModelGate3?.classList.add('active');
 
+  function playSceneTransition(toAR) {
+    if (!sceneTransition || !sceneTransitionLabel) return;
+    sceneTransition.dataset.direction = toAR ? 'to-ar' : 'to-scene';
+    sceneTransitionLabel.textContent = toAR ? 'AR Link Established' : 'Reconstructed View Restored';
+    sceneTransition.classList.remove('active');
+    void sceneTransition.offsetWidth;
+    sceneTransition.classList.add('active');
+  }
+
+  sceneTransition?.addEventListener('animationend', (event) => {
+    if (event.target === sceneTransition && event.animationName === 'scene-transition-reveal') {
+      sceneTransition.classList.remove('active');
+    }
+  });
+
   btnModelGate3?.addEventListener('click', () => {
     const p = new URLSearchParams(window.location.search);
     p.set('scene', '13th-floor');
@@ -317,6 +334,9 @@ async function init() {
     const prevMode = activeMode;
     activeMode = mode;
     const arActive = mode === 'ar';
+    if (prevMode !== mode && (prevMode === 'ar' || arActive)) {
+      playSceneTransition(arActive);
+    }
     poiManager?.setWalkMode(mode === 'fp');
     document.body.classList.toggle('ar-navigation-active', arActive);
     arPanel.classList.toggle('visible', arActive);
