@@ -75,6 +75,10 @@ let minimap = null;
 let activeMode = 'orbit';
 let angleLimitActive = false;
 let updateARGuidance = () => {};
+let arStream = null;
+let arOrientationHeading = null;
+let arCompassOffset = 0;
+let arOrientationHandler = null;
 const clock = new THREE.Clock();
 
 async function init() {
@@ -155,10 +159,90 @@ async function init() {
   const arDestination = document.getElementById('ar-destination');
   const arDistance = document.getElementById('ar-distance');
   const arRouteStatus = document.getElementById('ar-route-status');
+  const arCameraFeed = document.getElementById('ar-camera-feed');
+  const arLiveOverlay = document.getElementById('ar-live-overlay');
+  const arLiveArrow = document.getElementById('ar-live-arrow');
+  const arLiveName = document.getElementById('ar-live-name');
+  const arLiveStatus = document.getElementById('ar-live-status');
+  const arCalibrate = document.getElementById('ar-calibrate');
   const btnArNav = document.getElementById('btn-ar-nav');
   const arForward = new THREE.Vector3();
   const arRight = new THREE.Vector3();
   const arToTarget = new THREE.Vector3();
+
+  async function requestOrientationPermission() {
+    if (typeof DeviceOrientationEvent !== 'undefined'
+      && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const result = await DeviceOrientationEvent.requestPermission();
+        if (result !== 'granted') {
+          arLiveStatus.textContent = 'Orientation permission denied';
+          arRouteStatus.textContent = 'Camera active · compass permission denied';
+        }
+      } catch (error) {
+        arLiveStatus.textContent = 'Orientation permission unavailable';
+        arRouteStatus.textContent = 'Camera active · compass unavailable';
+      }
+    }
+  }
+
+  arOrientationHandler = (event) => {
+    if (Number.isFinite(event.webkitCompassHeading)) {
+      arOrientationHeading = event.webkitCompassHeading;
+    } else if (Number.isFinite(event.alpha)) {
+      arOrientationHeading = (360 - event.alpha) % 360;
+    }
+  };
+
+  async function startLiveARCamera() {
+    arCameraFeed.style.display = 'block';
+    arLiveOverlay.classList.add('visible');
+    arLiveOverlay.setAttribute('aria-hidden', 'false');
+    arLiveStatus.textContent = 'Starting phone camera…';
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      arLiveStatus.textContent = 'Camera access requires HTTPS and a supported browser';
+      arRouteStatus.textContent = 'Phone camera unavailable';
+      return;
+    }
+
+    try {
+      await requestOrientationPermission();
+      arStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      arCameraFeed.srcObject = arStream;
+      await arCameraFeed.play();
+      window.addEventListener('deviceorientation', arOrientationHandler, true);
+      arLiveStatus.textContent = arOrientationHeading === null
+        ? 'Camera live · move slowly to establish compass'
+        : 'Camera live · compass active';
+      arRouteStatus.textContent = arOrientationHeading === null
+        ? 'Camera live · waiting for compass'
+        : 'Camera live · following route';
+    } catch (error) {
+      arLiveStatus.textContent = `Camera unavailable: ${error.message || error}`;
+      arRouteStatus.textContent = 'Camera permission is required';
+    }
+  }
+
+  function stopLiveARCamera() {
+    window.removeEventListener('deviceorientation', arOrientationHandler, true);
+    if (arStream) {
+      arStream.getTracks().forEach((track) => track.stop());
+      arStream = null;
+    }
+    arCameraFeed.pause();
+    arCameraFeed.srcObject = null;
+    arCameraFeed.style.display = 'none';
+    arLiveOverlay.classList.remove('visible');
+    arLiveOverlay.setAttribute('aria-hidden', 'true');
+  }
 
   arTargetSelect.replaceChildren(new Option(
     poiManager.poiData.length ? 'Choose a destination' : 'No destinations in this scene',
@@ -209,7 +293,19 @@ async function init() {
     arRight.set(-arForward.z, 0, arForward.x);
     arToTarget.set(directionX, 0, directionZ);
     const heading = Math.atan2(arToTarget.dot(arRight), arToTarget.dot(arForward));
+    const sceneHeading = (THREE.MathUtils.radToDeg(Math.atan2(directionX, directionZ)) + 360) % 360;
+    let liveHeading = THREE.MathUtils.radToDeg(heading);
+    if (arOrientationHeading !== null) {
+      liveHeading = ((sceneHeading - arOrientationHeading + arCompassOffset + 540) % 360) - 180;
+    }
     arDirectionArrow.style.transform = `rotate(${THREE.MathUtils.radToDeg(heading)}deg)`;
+    arLiveArrow.style.transform = `translate(-50%, -50%) rotate(${liveHeading}deg)`;
+    arLiveName.textContent = target.label || target.name || 'Destination';
+    arLiveStatus.textContent = arOrientationHeading === null
+      ? 'Waiting for phone compass'
+      : route
+        ? `${distance.toFixed(1)} units · follow the route`
+        : `${distance.toFixed(1)} units · direct bearing`;
     arRouteStatus.textContent = distance < 0.6
       ? 'You are at the destination.'
       : route
@@ -347,6 +443,7 @@ async function init() {
     btnArNav?.setAttribute('aria-pressed', String(arActive));
     if (mode === 'orbit') {
       document.exitPointerLock?.();
+      stopLiveARCamera();
       orbitControls.enabled = true;
       btnOrbit?.classList.add('active');
       btnWalk?.classList.remove('active');
@@ -362,8 +459,10 @@ async function init() {
       crosshair.style.display = 'none';
       arTargetSelect.value = poiManager.selectedPOIId || '';
       hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'} [AR Navigation]`;
+      startLiveARCamera();
       updateARGuidance();
     } else {
+      stopLiveARCamera();
       orbitControls.enabled = false;
       btnWalk?.classList.add('active');
       btnOrbit?.classList.remove('active');
@@ -453,6 +552,22 @@ async function init() {
     setMode('ar');
   });
   document.getElementById('ar-nav-close')?.addEventListener('click', () => btnArNav?.click());
+  arCalibrate?.addEventListener('click', () => {
+    fpControls.reset();
+    camera.getWorldDirection(arForward);
+    arForward.y = 0;
+    arForward.normalize();
+    const sceneForwardHeading = (THREE.MathUtils.radToDeg(Math.atan2(arForward.x, arForward.z)) + 360) % 360;
+    if (arOrientationHeading !== null) {
+      arCompassOffset = (arOrientationHeading - sceneForwardHeading + 360) % 360;
+      arLiveStatus.textContent = 'Aligned at scene start · compass and route active';
+      arRouteStatus.textContent = 'Start position aligned · route active';
+    } else {
+      arLiveStatus.textContent = 'Move phone until compass becomes available';
+      arRouteStatus.textContent = 'Waiting for phone compass';
+    }
+    updateARGuidance();
+  });
   btnReset?.addEventListener('click', frameBoundingBox);
 
   let arLookPointerId = null;

@@ -9,6 +9,37 @@
       html, body { height: 100%; overflow: hidden; background: #0b0d10; font-family: system-ui, sans-serif; }
       #app { position: fixed; inset: 0; }
       canvas { display: block; }
+      #ar-camera-feed {
+        position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%;
+        object-fit: cover; background: #05070a; display: none;
+      }
+      #ar-live-overlay {
+        position: fixed; inset: 0; z-index: 3; display: none;
+        pointer-events: none;
+      }
+      #ar-live-overlay.visible { display: block; }
+      #ar-live-arrow {
+        position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+        width: 92px; height: 92px; display: grid; place-items: center;
+        border-radius: 50%; color: #fff;
+        background: rgba(2, 132, 199, 0.72);
+        border: 2px solid rgba(186, 230, 253, 0.95);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+        font-size: 52px; line-height: 1;
+        transition: transform 0.12s ease-out;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+      }
+      #ar-live-label {
+        position: absolute; left: 50%; bottom: 176px; transform: translateX(-50%);
+        width: min(310px, calc(100vw - 32px)); text-align: center;
+        color: #fff; background: rgba(8, 15, 25, 0.82);
+        border: 1px solid rgba(125, 211, 252, 0.6); border-radius: 12px;
+        padding: 8px 12px; font-size: 13px;
+        backdrop-filter: blur(8px);
+      }
+      #ar-calibrate {
+        pointer-events: auto;
+      }
 
       #overlay {
         position: fixed; inset: 0; display: flex; flex-direction: column;
@@ -133,6 +164,7 @@
       .ar-navigation-active #poi-hud,
       .ar-navigation-active #nav-hud-pill,
       .ar-navigation-active #btn-collision-boxes { display: none !important; }
+      .ar-navigation-active #app { visibility: hidden; }
       .ar-navigation-active #app canvas { touch-action: none; }
       @media (pointer: coarse) {
         #ar-controls { display: grid; }
@@ -278,6 +310,14 @@
   </head>
   <body>
     <div id="app"></div>
+    <video id="ar-camera-feed" muted autoplay playsinline></video>
+    <div id="ar-live-overlay" aria-hidden="true">
+      <div id="ar-live-arrow">↑</div>
+      <div id="ar-live-label">
+        <strong id="ar-live-name">Choose a destination</strong>
+        <div id="ar-live-status">Starting phone camera…</div>
+      </div>
+    </div>
     <div id="crosshair"></div>
     <div id="toolbar">
       <button id="btn-13th-floor" class="btn" style="color:#38bdf8;font-weight:600;background:#0369a1;border-color:#38bdf8;" title="13th Floor: Multi-video 3DGS model, metric scale, level floor, and A* obstacle avoidance">🏢 13th Floor</button>
@@ -325,13 +365,8 @@
           <div id="ar-route-status">Select a point of interest to begin.</div>
         </div>
       </div>
-      <div id="ar-controls" aria-label="Touch movement controls">
-        <button type="button" data-move="forward" aria-label="Move forward">↑</button>
-        <button type="button" data-move="left" aria-label="Move left">←</button>
-        <button type="button" data-move="back" aria-label="Move backward">↓</button>
-        <button type="button" data-move="right" aria-label="Move right">→</button>
-      </div>
-      <div id="ar-help">AR-style scene view · drag to look · WASD or on-screen arrows to move</div>
+      <button id="ar-calibrate" type="button" class="btn">📍 Align at scene start</button>
+      <div id="ar-help">Live camera navigation · point the phone forward and rotate toward the arrow</div>
     </section>
     <div id="overlay" class="hidden">
       <h1>13th Floor &mdash; Desktop Free Roaming</h1>
