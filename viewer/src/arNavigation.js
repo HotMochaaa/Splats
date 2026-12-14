@@ -4,10 +4,10 @@ const ZEE = new THREE.Vector3(0, 0, 1);
 const UP = new THREE.Vector3(0, 1, 0);
 const CAM_BACK_OFFSET = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2); // -PI/2 around X
 
-const VIO_W = 64;
-const VIO_H = 48;
-const VIO_PATCH_HALF = 3; // 7x7 patch
-const VIO_SEARCH = 5;
+const VIO_W = 48;
+const VIO_H = 36;
+const VIO_PATCH_HALF = 2; // 5x5 patch
+const VIO_SEARCH = 3;
 
 function normalizeAngleRad(angle) {
   return Math.atan2(Math.sin(angle), Math.cos(angle));
@@ -49,13 +49,16 @@ class VisualFlowTracker {
     for (let gy = -1; gy <= 1; gy++) {
       for (let gx = -1; gx <= 1; gx++) {
         this.patches.push({
-          cx: Math.round(VIO_W / 2 + gx * 14),
-          cy: Math.round(VIO_H / 2 + gy * 10),
-          ox: gx * 14,
-          oy: gy * 10,
+          cx: Math.round(VIO_W / 2 + gx * 10),
+          cy: Math.round(VIO_H / 2 + gy * 8),
+          ox: gx * 10,
+          oy: gy * 8,
         });
       }
     }
+    this._resXs = [];
+    this._resYs = [];
+    this._divs = [];
   }
 
   reset() {
@@ -69,7 +72,7 @@ class VisualFlowTracker {
    */
   update(video, cameraQuat, fovDeg, nowMs) {
     if (!this.ctx || !video || video.readyState < 2 || !video.videoWidth) return null;
-    if (nowMs - this.lastSampleMs < 50) return null; // ~20Hz
+    if (nowMs - this.lastSampleMs < 80) return null; // ~12.5Hz for minimal main-thread cost
     this.lastSampleMs = nowMs;
 
     this.ctx.drawImage(video, 0, 0, VIO_W, VIO_H);
@@ -104,9 +107,12 @@ class VisualFlowTracker {
       return null;
     }
 
-    const resXs = [];
-    const resYs = [];
-    const divs = [];
+    const resXs = this._resXs;
+    const resYs = this._resYs;
+    const divs = this._divs;
+    resXs.length = 0;
+    resYs.length = 0;
+    divs.length = 0;
     const margin = VIO_PATCH_HALF + VIO_SEARCH + 2;
 
     for (const patch of this.patches) {
@@ -234,7 +240,9 @@ export class ARNavigationController {
     this._stillMs = 0;
     this._accelLocal = new THREE.Vector3();
     this._accelWorld = new THREE.Vector3();
+    this._vioVel = new THREE.Vector3();
     this.visualFlow = new VisualFlowTracker();
+    this._hudCache = Object.create(null);
 
     // Pointer drag look / yaw fine-tune state
     this._dragPointerId = null;
@@ -459,6 +467,7 @@ export class ARNavigationController {
     const { position, yaw } = this._getStartPoseForLocation(locationId);
     this._pendingStepDistance = 0;
     this._linearVel.set(0, 0, 0);
+    this._vioVel.set(0, 0, 0);
     this.visualFlow.reset();
 
     if (!this.xrSession) {
@@ -561,6 +570,8 @@ export class ARNavigationController {
     this._stepCount = 0;
     this._pendingStepDistance = 0;
     this._linearVel.set(0, 0, 0);
+    this._vioVel.set(0, 0, 0);
+    this._hudCache = Object.create(null);
     this.visualFlow.reset();
     this._updateScreenOrientation();
 
@@ -665,6 +676,7 @@ export class ARNavigationController {
     this.isHoldingWalk = false;
     this._pendingStepDistance = 0;
     this._linearVel.set(0, 0, 0);
+    this._vioVel.set(0, 0, 0);
     this.visualFlow.reset();
 
     if (this.xrSession) {
@@ -705,6 +717,7 @@ export class ARNavigationController {
     if (this.root) this.root.visible = true;
     this.scene.background = this.getDefaultBgColor();
     this.renderer.setClearColor(0x000000, 1);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.xr.enabled = false;
   }
 
@@ -713,10 +726,12 @@ export class ARNavigationController {
     if (this.hasLiveCamera || this.xrSession) {
       this.scene.background = null;
       this.renderer.setClearColor(0x000000, 0);
+      this.renderer.setPixelRatio(this.xrSession ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 1.5));
       if (this.root) this.root.visible = this.showTwinOverlay;
     } else {
       this.scene.background = this.getDefaultBgColor();
       this.renderer.setClearColor(0x000000, 1);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       if (this.root) this.root.visible = true;
     }
   }
@@ -776,6 +791,17 @@ export class ARNavigationController {
     } else {
       this.camera.quaternion.slerp(this._targetQuat, alpha);
     }
+  }
+
+  _applyIMUQuaternionAdaptive(dt) {
+    this._offsetQuat.setFromAxisAngle(UP, this.yawOffsetRad);
+    this._targetQuat.multiplyQuaternions(this._offsetQuat, this._rawQuat);
+    const dot = Math.min(1, Math.abs(this.camera.quaternion.dot(this._targetQuat)));
+    const angleDelta = 2 * Math.acos(dot);
+    // Low cutoff when hand is steady (kills tremor); fast cutoff when turning
+    const cutoffHz = angleDelta > 0.08 ? 28 : angleDelta > 0.02 ? 16 : 9;
+    const slerpFactor = 1 - Math.exp(-cutoffHz * dt);
+    this.camera.quaternion.slerp(this._targetQuat, slerpFactor);
   }
 
   _handleDeviceMotion(event) {
@@ -956,8 +982,7 @@ export class ARNavigationController {
       this._updateWebXRPose(xrFrame);
     } else {
       if (this.hasDeviceOrientation) {
-        const slerpFactor = 1 - Math.exp(-24 * dt);
-        this._applyIMUQuaternion(slerpFactor);
+        this._applyIMUQuaternionAdaptive(dt);
       }
 
       this.camera.getWorldDirection(this._forward);
@@ -1010,7 +1035,7 @@ export class ARNavigationController {
         this._linearVel.multiplyScalar(Math.exp(-5 * dt));
       }
 
-      // 4. Gyro-compensated visual optical flow on live camera frames
+      // 4. Gyro-compensated visual optical flow on live camera frames -> smoothed velocity
       if (this.hasLiveCamera && this.dom.cameraFeed) {
         const flow = this.visualFlow.update(
           this.dom.cameraFeed,
@@ -1019,9 +1044,20 @@ export class ARNavigationController {
           performance.now(),
         );
         if (flow) {
-          dx += this._forward.x * flow.forward + this._right.x * flow.right;
-          dz += this._forward.z * flow.forward + this._right.z * flow.right;
-          dy += flow.up * 0.5;
+          const targetVx = (this._forward.x * flow.forward + this._right.x * flow.right) * 10;
+          const targetVz = (this._forward.z * flow.forward + this._right.z * flow.right) * 10;
+          const targetVy = flow.up * 5;
+          const vBlend = 1 - Math.exp(-12 * dt);
+          this._vioVel.x += (targetVx - this._vioVel.x) * vBlend;
+          this._vioVel.y += (targetVy - this._vioVel.y) * vBlend;
+          this._vioVel.z += (targetVz - this._vioVel.z) * vBlend;
+        } else {
+          this._vioVel.multiplyScalar(Math.exp(-8 * dt));
+        }
+        if (this._vioVel.lengthSq() > 0.0004) {
+          dx += this._vioVel.x * dt;
+          dz += this._vioVel.z * dt;
+          dy += this._vioVel.y * dt;
         }
       }
 
@@ -1034,6 +1070,19 @@ export class ARNavigationController {
     }
 
     this.updateGuidance();
+  }
+
+  _setText(key, el, value) {
+    if (!el || this._hudCache[key] === value) return;
+    this._hudCache[key] = value;
+    el.textContent = value;
+  }
+
+  _setRot(key, el, deg) {
+    const rounded = Math.round(deg * 2) / 2;
+    if (!el || this._hudCache[key] === rounded) return;
+    this._hudCache[key] = rounded;
+    el.style.transform = `rotate(${rounded}deg)`;
   }
 
   updateGuidance() {
@@ -1050,19 +1099,21 @@ export class ARNavigationController {
     } = this.dom;
 
     if (trackingBadge) {
+      let badgeText;
       if (this.xrSession) {
-        trackingBadge.textContent = 'WebXR 6DoF Tracking';
+        badgeText = 'WebXR 6DoF Tracking';
       } else if (this.hasLiveCamera && this.hasDeviceOrientation) {
-        trackingBadge.textContent = this.hasMotionSensor
+        badgeText = this.hasMotionSensor
           ? `Camera + 3D IMU + VIO (${this._stepCount} steps)`
           : 'Camera + 3D IMU + Visual Flow';
       } else if (this.hasLiveCamera) {
-        trackingBadge.textContent = !window.isSecureContext
+        badgeText = !window.isSecureContext
           ? 'Live Camera · HTTPS needed for IMU'
           : 'Live Camera · Visual Flow + Drag';
       } else {
-        trackingBadge.textContent = '3D Twin AR Preview';
+        badgeText = '3D Twin AR Preview';
       }
+      this._setText('badge', trackingBadge, badgeText);
     }
 
     const guidance = this.navigationController.getGuidanceState();
@@ -1072,32 +1123,25 @@ export class ARNavigationController {
     const camFwd = camPose.forward;
 
     if (!target || !Array.isArray(target.position) || target.position.length < 3) {
-      if (destinationEl) {
-        destinationEl.textContent = this.poiManager.poiData.length
-          ? 'Choose a destination'
-          : 'No destinations configured';
-      }
-      if (distanceEl) distanceEl.textContent = '—';
-      if (directionArrow) directionArrow.style.transform = 'rotate(0deg)';
-      if (liveArrow) liveArrow.style.transform = 'rotate(0deg)';
-      if (liveName) liveName.textContent = 'Tap a destination or floating POI';
-      if (liveTurnPrompt) liveTurnPrompt.textContent = 'Move & pan phone to explore POIs';
-      if (liveStatus) {
-        if (this.xrSession) {
-          liveStatus.textContent = '6DoF tracking active · POIs locked in space';
-        } else if (this.hasDeviceOrientation) {
-          liveStatus.textContent = '3D spatial tracking active · POIs locked to room';
-        } else if (!window.isSecureContext) {
-          liveStatus.textContent = 'Open over HTTPS to enable phone IMU & camera';
-        } else {
-          liveStatus.textContent = 'Drag view or tap Enable Sensors for 3D tracking';
-        }
-      }
-      if (routeStatusEl) {
-        routeStatusEl.textContent = this.poiManager.poiData.length
-          ? 'Select a destination above or tap any floating POI pin.'
-          : 'This scene has no saved points of interest.';
-      }
+      this._setText('dest', destinationEl, this.poiManager.poiData.length
+        ? 'Choose a destination'
+        : 'No destinations configured');
+      this._setText('dist', distanceEl, '—');
+      this._setRot('dirArrow', directionArrow, 0);
+      this._setRot('liveArrow', liveArrow, 0);
+      this._setText('liveName', liveName, 'Tap a destination or floating POI');
+      this._setText('liveTurn', liveTurnPrompt, 'Move & pan phone to explore POIs');
+      const statusText = this.xrSession
+        ? '6DoF tracking active · POIs locked in space'
+        : this.hasDeviceOrientation
+          ? '3D spatial tracking active · POIs locked to room'
+          : !window.isSecureContext
+            ? 'Open over HTTPS to enable phone IMU & camera'
+            : 'Drag view or tap Enable Sensors for 3D tracking';
+      this._setText('liveStatus', liveStatus, statusText);
+      this._setText('routeStatus', routeStatusEl, this.poiManager.poiData.length
+        ? 'Select a destination above or tap any floating POI pin.'
+        : 'This scene has no saved points of interest.');
       return;
     }
 
@@ -1112,8 +1156,9 @@ export class ARNavigationController {
     }
 
     const distance = Math.hypot(tp[0] - camPos.x, tp[2] - camPos.z);
-    if (destinationEl) destinationEl.textContent = label;
-    if (distanceEl) distanceEl.textContent = `${distance.toFixed(1)} m`;
+    const distStr = `${distance.toFixed(1)} m`;
+    this._setText('dest', destinationEl, label);
+    this._setText('dist', distanceEl, distStr);
 
     this._forward.copy(camFwd);
     this._forward.y = 0;
@@ -1125,9 +1170,9 @@ export class ARNavigationController {
     const relRad = Math.atan2(this._toTarget.dot(this._right), this._toTarget.dot(this._forward));
     const relDeg = THREE.MathUtils.radToDeg(relRad);
 
-    if (directionArrow) directionArrow.style.transform = `rotate(${relDeg.toFixed(1)}deg)`;
-    if (liveArrow) liveArrow.style.transform = `rotate(${relDeg.toFixed(1)}deg)`;
-    if (liveName) liveName.textContent = `${label} · ${distance.toFixed(1)} m`;
+    this._setRot('dirArrow', directionArrow, relDeg);
+    this._setRot('liveArrow', liveArrow, relDeg);
+    this._setText('liveName', liveName, `${label} · ${distStr}`);
 
     let turnText = 'Walk straight ahead';
     if (distance < 0.75) {
@@ -1140,18 +1185,14 @@ export class ARNavigationController {
       turnText = `Turn left ${Math.round(-relDeg)}°`;
     }
 
-    if (liveTurnPrompt) liveTurnPrompt.textContent = turnText;
-    if (liveStatus) {
-      liveStatus.textContent = guidance.hasRoute
-        ? 'Follow the blue floor path & 3D arrow'
-        : 'Direct bearing · follow the arrow';
-    }
-    if (routeStatusEl) {
-      routeStatusEl.textContent = distance < 0.75
-        ? 'You have arrived at the destination.'
-        : guidance.hasRoute
-          ? `${turnText} · obstacle-free path active`
-          : `${turnText} · direct bearing`;
-    }
+    this._setText('liveTurn', liveTurnPrompt, turnText);
+    this._setText('liveStatus', liveStatus, guidance.hasRoute
+      ? 'Follow the blue floor path & 3D arrow'
+      : 'Direct bearing · follow the arrow');
+    this._setText('routeStatus', routeStatusEl, distance < 0.75
+      ? 'You have arrived at the destination.'
+      : guidance.hasRoute
+        ? `${turnText} · obstacle-free path active`
+        : `${turnText} · direct bearing`);
   }
 }

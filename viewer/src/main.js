@@ -460,7 +460,7 @@ function animate(_time, xrFrame) {
   if (navigationController) navigationController.update(dt);
   if (minimap) minimap.update();
   renderer.render(scene, camera);
-  if (poiManager) poiManager.update();
+  if (poiManager) poiManager.update(dt);
 
   fpsAccum += dt; fpsFrames++; fpsTimer += dt;
   if (fpsTimer >= 0.5) {

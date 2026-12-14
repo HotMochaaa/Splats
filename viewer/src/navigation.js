@@ -133,58 +133,146 @@ function findGridRoute(grid, startX, startZ, targetX, targetZ, targetRadius) {
   cells.push(start);
   cells.reverse();
 
-  const simplified = [cells[0]];
-  for (let index = 1; index < cells.length - 1; index++) {
-    const previous = cells[index - 1];
-    const current = cells[index];
-    const next = cells[index + 1];
-    const incomingX = Math.sign(current.x - previous.x);
-    const incomingZ = Math.sign(current.z - previous.z);
-    const outgoingX = Math.sign(next.x - current.x);
-    const outgoingZ = Math.sign(next.z - current.z);
-    if (incomingX !== outgoingX || incomingZ !== outgoingZ) simplified.push(current);
+  // String-pulling line-of-sight smoothing to remove 5cm grid staircases
+  const hasLineOfSight = (a, b) => {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const steps = Math.ceil(Math.hypot(dx, dz) * 3);
+    if (steps <= 1) return true;
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const fx = a.x + dx * t;
+      const fz = a.z + dz * t;
+      const cx = Math.round(fx);
+      const cz = Math.round(fz);
+      if (!canWalk(cx, cz)) return false;
+      // Prevent grazing obstacle corners diagonally
+      const ix = Math.floor(fx + 0.5);
+      const iz = Math.floor(fz + 0.5);
+      if (!canWalk(ix, cz) || !canWalk(cx, iz)) return false;
+    }
+    return true;
+  };
+
+  const pulled = [cells[0]];
+  let anchorIdx = 0;
+  while (anchorIdx < cells.length - 1) {
+    let farthest = anchorIdx + 1;
+    for (let probe = cells.length - 1; probe > anchorIdx + 1; probe--) {
+      if (hasLineOfSight(cells[anchorIdx], cells[probe])) {
+        farthest = probe;
+        break;
+      }
+    }
+    pulled.push(cells[farthest]);
+    anchorIdx = farthest;
   }
-  if (cells.length > 1) simplified.push(cells[cells.length - 1]);
+
+  // Subdivide pulled segments gently (every ~0.35m) for smooth lookahead & progress tracking
+  const densePath = [];
+  const toWorld = ({ x, z }) => [
+    grid.minX + (x + 0.5) * grid.cellSize,
+    grid.minZ + (z + 0.5) * grid.cellSize,
+  ];
+  const pulledWorld = pulled.map(toWorld);
+  let smoothedDist = 0;
+  for (let i = 0; i < pulledWorld.length; i++) {
+    const curr = pulledWorld[i];
+    if (i === 0) {
+      densePath.push(curr);
+      continue;
+    }
+    const prev = pulledWorld[i - 1];
+    const segLen = Math.hypot(curr[0] - prev[0], curr[1] - prev[1]);
+    smoothedDist += segLen;
+    const subSteps = Math.max(1, Math.ceil(segLen / 0.35));
+    for (let s = 1; s <= subSteps; s++) {
+      const t = s / subSteps;
+      densePath.push([
+        prev[0] + (curr[0] - prev[0]) * t,
+        prev[1] + (curr[1] - prev[1]) * t,
+      ]);
+    }
+  }
 
   return {
-    points: simplified.map(({ x, z }) => [
-      grid.minX + (x + 0.5) * grid.cellSize,
-      grid.minZ + (z + 0.5) * grid.cellSize,
-    ]),
-    path: cells.map(({ x, z }) => [
-      grid.minX + (x + 0.5) * grid.cellSize,
-      grid.minZ + (z + 0.5) * grid.cellSize,
-    ]),
-    distance: distances[goalIndex] * grid.cellSize,
+    points: pulledWorld,
+    path: densePath,
+    distance: smoothedDist > 0 ? smoothedDist : distances[goalIndex] * grid.cellSize,
   };
 }
 
 function createRouteRibbonGeometry(waypoints, width) {
+  const clean = [];
+  for (const pt of waypoints) {
+    if (!clean.length) {
+      clean.push(pt);
+    } else {
+      const prev = clean[clean.length - 1];
+      if (Math.hypot(pt.x - prev.x, pt.z - prev.z) > 0.01) clean.push(pt);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  if (clean.length < 2) {
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+    return geometry;
+  }
+
   const positions = [];
   const indices = [];
   const halfWidth = width / 2;
 
-  for (let index = 1; index < waypoints.length; index++) {
-    const start = waypoints[index - 1];
-    const end = waypoints[index];
-    const deltaX = end.x - start.x;
-    const deltaZ = end.z - start.z;
-    const length = Math.hypot(deltaX, deltaZ);
-    if (length < 0.0001) continue;
+  for (let i = 0; i < clean.length; i++) {
+    const p = clean[i];
+    let dirX = 0;
+    let dirZ = 0;
+    if (i === 0) {
+      dirX = clean[1].x - p.x;
+      dirZ = clean[1].z - p.z;
+    } else if (i === clean.length - 1) {
+      dirX = p.x - clean[i - 1].x;
+      dirZ = p.z - clean[i - 1].z;
+    } else {
+      const aX = p.x - clean[i - 1].x;
+      const aZ = p.z - clean[i - 1].z;
+      const aLen = Math.hypot(aX, aZ) || 1;
+      const bX = clean[i + 1].x - p.x;
+      const bZ = clean[i + 1].z - p.z;
+      const bLen = Math.hypot(bX, bZ) || 1;
+      dirX = aX / aLen + bX / bLen;
+      dirZ = aZ / aLen + bZ / bLen;
+      if (Math.hypot(dirX, dirZ) < 0.001) {
+        dirX = bX / bLen;
+        dirZ = bZ / bLen;
+      }
+    }
+    const len = Math.hypot(dirX, dirZ) || 1;
+    const tx = dirX / len;
+    const tz = dirZ / len;
+    let nx = tz;
+    let nz = -tx;
+    let miterScale = halfWidth;
 
-    const sideX = deltaZ / length * halfWidth;
-    const sideZ = -deltaX / length * halfWidth;
-    const baseIndex = positions.length / 3;
+    if (i > 0 && i < clean.length - 1) {
+      const segX = clean[i + 1].x - p.x;
+      const segZ = clean[i + 1].z - p.z;
+      const segLen = Math.hypot(segX, segZ) || 1;
+      const sNx = segZ / segLen;
+      const sNz = -segX / segLen;
+      const dot = Math.max(0.55, nx * sNx + nz * sNz);
+      miterScale = Math.min(halfWidth * 1.5, halfWidth / dot);
+    }
+
     positions.push(
-      start.x + sideX, start.y, start.z + sideZ,
-      start.x - sideX, start.y, start.z - sideZ,
-      end.x + sideX, end.y, end.z + sideZ,
-      end.x - sideX, end.y, end.z - sideZ,
+      p.x + nx * miterScale, p.y, p.z + nz * miterScale,
+      p.x - nx * miterScale, p.y, p.z - nz * miterScale,
     );
-    indices.push(baseIndex, baseIndex + 1, baseIndex + 2, baseIndex + 2, baseIndex + 1, baseIndex + 3);
+    if (i > 0) {
+      const base = (i - 1) * 2;
+      indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+    }
   }
 
-  const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(indices);
   return geometry;
@@ -283,6 +371,10 @@ export class NavigationController {
     this._camLocalPos = new THREE.Vector3();
     this._camWorldQuat = new THREE.Quaternion();
     this._sceneInvQuat = new THREE.Quaternion();
+    this._tmpDir = new THREE.Vector3();
+    this._desiredArrowPos = new THREE.Vector3();
+    this._arArrowHasPos = false;
+    this._arArrowYaw = 0;
     this.cameraPoseProvider = null;
 
     this.navGroup = new THREE.Group();
@@ -982,10 +1074,11 @@ export class NavigationController {
     this.btnAutoWalk.textContent = '🚶 Auto-Walk';
   }
 
-  updateGuidanceArrow() {
+  updateGuidanceArrow(dt = 0.016) {
     if (this.routePoints.length < 2) {
       this.guidanceGroup.visible = false;
       this.arGuideArrow.visible = false;
+      this._arArrowHasPos = false;
       this.lookaheadPoint = null;
       return;
     }
@@ -1004,10 +1097,10 @@ export class NavigationController {
       }
     }
 
-    // Dynamic reroute in AR mode if user walks significantly off-path
-    if (this.isARMode && this.activePOI && minDistSq > 1.6 * 1.6) {
+    // Dynamic reroute in AR mode only if user walks meaningfully (>2.0m) off-path
+    if (this.isARMode && this.activePOI && minDistSq > 2.0 * 2.0) {
       const now = performance.now();
-      if (now - this._lastRerouteTime > 1200) {
+      if (now - this._lastRerouteTime > 2500) {
         this._lastRerouteTime = now;
         this.navigateToPOI(this.activePOI);
         return;
@@ -1024,14 +1117,15 @@ export class NavigationController {
     if (this.guidanceIndex >= this.routePoints.length - 1) {
       this.guidanceGroup.visible = false;
       this.arGuideArrow.visible = false;
+      this._arArrowHasPos = false;
       this.lookaheadPoint = this.routePoints[this.routePoints.length - 1];
       return;
     }
 
-    // Compute smooth lookahead point ~0.9m ahead along the route
+    // Compute smooth lookahead point ~1.1m ahead along the route
     let lookIdx = this.guidanceIndex;
     let accumDist = 0;
-    while (lookIdx < this.routePoints.length - 1 && accumDist < 0.9) {
+    while (lookIdx < this.routePoints.length - 1 && accumDist < 1.1) {
       const [ax, az] = this.routePoints[lookIdx];
       const [bx, bz] = this.routePoints[lookIdx + 1];
       accumDist += Math.hypot(bx - ax, bz - az);
@@ -1041,19 +1135,19 @@ export class NavigationController {
     this.lookaheadPoint = lookPt;
 
     const currentPoint = this.routePoints[this.guidanceIndex];
-    const dirX = lookPt[0] - cameraPosition.x;
-    const dirZ = lookPt[1] - cameraPosition.z;
-    const dirLen = Math.hypot(dirX, dirZ);
-    const direction = dirLen > 0.001
-      ? new THREE.Vector3(dirX / dirLen, 0, dirZ / dirLen)
-      : new THREE.Vector3(
-        lookPt[0] - currentPoint[0],
-        0,
-        lookPt[1] - currentPoint[1],
-      ).normalize();
+    let dirX = lookPt[0] - cameraPosition.x;
+    let dirZ = lookPt[1] - cameraPosition.z;
+    let dirLen = Math.hypot(dirX, dirZ);
+    if (dirLen <= 0.001) {
+      dirX = lookPt[0] - currentPoint[0];
+      dirZ = lookPt[1] - currentPoint[1];
+      dirLen = Math.hypot(dirX, dirZ);
+    }
 
-    if (direction.lengthSq() > 0.0001) {
-      this.routeDirection.copy(direction);
+    if (dirLen > 0.0001) {
+      this._tmpDir.set(dirX / dirLen, 0, dirZ / dirLen);
+      const dirSmooth = 1 - Math.exp(-10 * dt);
+      this.routeDirection.lerp(this._tmpDir, dirSmooth).normalize();
     }
 
     this.guidanceArrow.position.set(
@@ -1065,7 +1159,7 @@ export class NavigationController {
     this.guidanceArrow.setLength(0.8, 0.28, 0.18);
     this.guidanceGroup.visible = true;
 
-    // Position the 3D AR floating guide arrow ahead of the camera, aimed along routeDirection
+    // Position the 3D AR floating guide arrow ahead of the camera with smooth damping
     if (this.isARMode) {
       this._getLocalCameraForward();
       this._camForward.y = 0;
@@ -1075,15 +1169,32 @@ export class NavigationController {
         this._camForward.normalize();
       }
       const arrowY = Math.max(this.routeRenderY + 0.35, cameraPosition.y - 0.32);
-      this.arGuideArrow.position.set(
+      this._desiredArrowPos.set(
         cameraPosition.x + this._camForward.x * 1.35,
         arrowY,
         cameraPosition.z + this._camForward.z * 1.35,
       );
-      this.arGuideArrow.rotation.set(0, Math.atan2(this.routeDirection.x, this.routeDirection.z), 0);
+      const desiredYaw = Math.atan2(this.routeDirection.x, this.routeDirection.z);
+
+      if (!this._arArrowHasPos) {
+        this._arArrowHasPos = true;
+        this.arGuideArrow.position.copy(this._desiredArrowPos);
+        this._arArrowYaw = desiredYaw;
+      } else {
+        const posAlpha = 1 - Math.exp(-14 * dt);
+        const yawAlpha = 1 - Math.exp(-10 * dt);
+        this.arGuideArrow.position.lerp(this._desiredArrowPos, posAlpha);
+        const yawDiff = Math.atan2(
+          Math.sin(desiredYaw - this._arArrowYaw),
+          Math.cos(desiredYaw - this._arArrowYaw),
+        );
+        this._arArrowYaw += yawDiff * yawAlpha;
+      }
+      this.arGuideArrow.rotation.set(0, this._arArrowYaw, 0);
       this.arGuideArrow.visible = true;
     } else {
       this.arGuideArrow.visible = false;
+      this._arArrowHasPos = false;
     }
   }
 
@@ -1176,7 +1287,7 @@ export class NavigationController {
       this.beaconMesh.position.y = (this.beaconMesh.userData.baseY ?? 1.5) + Math.sin(this.pulseTime * 3.0) * 0.08;
     }
 
-    this.updateGuidanceArrow();
+    this.updateGuidanceArrow(dt);
 
     if (this.isAutoWalking && this.waypoints.length > 1) {
       const curPos = this.camera.position;

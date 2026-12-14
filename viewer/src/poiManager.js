@@ -178,7 +178,10 @@ export class POIManager {
       el.className = 'poi-marker-pin';
       el.style.cssText = `
         position: absolute;
-        transform: translate(-50%, -100%);
+        left: 0;
+        top: 0;
+        transform: translate3d(-9999px, -9999px, 0) translate(-50%, -100%);
+        will-change: transform;
         background: rgba(30, 41, 59, 0.92);
         border: 1.5px solid #60a5fa;
         color: #f8fafc;
@@ -193,7 +196,7 @@ export class POIManager {
         gap: 5px;
         white-space: nowrap;
         box-shadow: 0 2px 8px rgba(0,0,0,0.4);
-        transition: transform 0.15s ease, border-color 0.15s ease;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
         user-select: none;
       `;
 
@@ -209,13 +212,30 @@ export class POIManager {
       `;
       const distEl = el.querySelector('.poi-dist');
 
+      const markerRecord = {
+        data: item,
+        element: el,
+        distEl,
+        posWorld: posWorld,
+        hovered: false,
+        wasVisible: false,
+        lastVisible: null,
+        lastDistText: '',
+        lastX: NaN,
+        lastY: NaN,
+        lastHovered: false,
+        smoothedX: 0,
+        smoothedY: 0,
+        declutterY: 0,
+      };
+
       el.addEventListener('mouseenter', () => {
-        el.style.transform = 'translate(-50%, -105%) scale(1.08)';
+        markerRecord.hovered = true;
         el.style.borderColor = '#93c5fd';
         el.style.zIndex = '25';
       });
       el.addEventListener('mouseleave', () => {
-        el.style.transform = 'translate(-50%, -100%) scale(1.0)';
+        markerRecord.hovered = false;
         el.style.borderColor = item.id === this.selectedPOIId ? '#38bdf8' : '#60a5fa';
         el.style.zIndex = item.id === this.selectedPOIId ? '22' : '15';
       });
@@ -230,13 +250,7 @@ export class POIManager {
       });
 
       this.markerOverlay.appendChild(el);
-
-      this.markers.push({
-        data: item,
-        element: el,
-        distEl,
-        posWorld: posWorld
-      });
+      this.markers.push(markerRecord);
     });
 
     this.minimap?.setPOIs(this.poiData);
@@ -379,7 +393,17 @@ export class POIManager {
     requestAnimationFrame(animateCam);
   }
 
-  update() {
+  _hideMarker(m) {
+    m.wasVisible = false;
+    if (m.lastVisible !== false) {
+      m.lastVisible = false;
+      m.element.style.opacity = '0';
+      m.element.style.visibility = 'hidden';
+      m.element.style.pointerEvents = 'none';
+    }
+  }
+
+  update(dt = 0.016) {
     if (!this.markers.length) return;
 
     const xrPresenting = Boolean(this.renderer?.xr?.isPresenting);
@@ -402,55 +426,91 @@ export class POIManager {
     const widthHalf = width / 2;
     const heightHalf = height / 2;
     const nearLimit = -Math.max(activeCam.near || 0.05, 0.05);
+    const declutterSmooth = 1 - Math.exp(-14 * dt);
 
     const screenPositions = [];
 
-    this.markers.forEach((m, idx) => {
-      if (m.element.style.display === 'none') return;
+    for (let idx = 0; idx < this.markers.length; idx++) {
+      const m = this.markers[idx];
+      if (m.element.style.display === 'none') continue;
 
       this._tempWorld.copy(m.posWorld).applyMatrix4(this.scene.matrixWorld);
       this._tempCam.copy(this._tempWorld).applyMatrix4(activeCam.matrixWorldInverse);
+
       // Behind camera or nearer than near clipping plane
       if (this._tempCam.z >= nearLimit) {
-        m.element.style.opacity = '0';
-        m.element.style.visibility = 'hidden';
-        m.element.style.pointerEvents = 'none';
-        return;
+        this._hideMarker(m);
+        continue;
       }
 
       this._tempProj.copy(this._tempCam).applyMatrix4(activeCam.projectionMatrix);
-      let x = (this._tempProj.x * widthHalf) + widthHalf;
-      let y = -(this._tempProj.y * heightHalf) + heightHalf;
+      const rawX = (this._tempProj.x * widthHalf) + widthHalf;
+      const rawY = -(this._tempProj.y * heightHalf) + heightHalf;
 
-      if (!Number.isFinite(x) || !Number.isFinite(y)
-        || x < -100 || x > width + 100 || y < -80 || y > height + 80) {
-        m.element.style.opacity = '0';
-        m.element.style.visibility = 'hidden';
-        m.element.style.pointerEvents = 'none';
-        return;
+      if (!Number.isFinite(rawX) || !Number.isFinite(rawY)
+        || rawX < -100 || rawX > width + 100 || rawY < -80 || rawY > height + 80) {
+        this._hideMarker(m);
+        continue;
+      }
+
+      if (!m.wasVisible) {
+        m.wasVisible = true;
+        m.smoothedX = rawX;
+        m.smoothedY = rawY;
+        m.declutterY = 0;
+      } else if (this.isARMode) {
+        // Velocity-adaptive screen smoothing eliminates 1-2px sensor jitter while staying responsive on pans
+        const movePx = Math.hypot(rawX - m.smoothedX, rawY - m.smoothedY);
+        const alpha = movePx > 16 ? 0.92 : movePx > 4 ? 0.65 : 0.35;
+        m.smoothedX += (rawX - m.smoothedX) * alpha;
+        m.smoothedY += (rawY - m.smoothedY) * alpha;
+      } else {
+        m.smoothedX = rawX;
+        m.smoothedY = rawY;
       }
 
       if (this.isARMode && m.distEl) {
         const dist = this._camWorldPos.distanceTo(this._tempWorld);
-        m.distEl.textContent = `${dist.toFixed(1)}m`;
-      }
-
-      // Anti-overlap decluttering: offset overlapping markers
-      for (const prev of screenPositions) {
-        const dx = Math.abs(x - prev.x);
-        const dy = Math.abs(y - prev.y);
-        if (dx < 120 && dy < 32) {
-          y += 28; // Shift downwards to avoid occlusion
+        const distText = `${dist.toFixed(1)}m`;
+        if (distText !== m.lastDistText) {
+          m.lastDistText = distText;
+          m.distEl.textContent = distText;
         }
       }
 
-      screenPositions.push({ x, y, idx });
+      // Smooth anti-overlap decluttering (prevents discrete 28px jumping)
+      let targetDeclutter = 0;
+      for (let p = 0; p < screenPositions.length; p++) {
+        const prev = screenPositions[p];
+        const dx = Math.abs(m.smoothedX - prev.x);
+        const dy = Math.abs((m.smoothedY + targetDeclutter) - prev.y);
+        if (dx < 120 && dy < 32) {
+          targetDeclutter += 28;
+        }
+      }
+      m.declutterY += (targetDeclutter - m.declutterY) * declutterSmooth;
 
-      m.element.style.visibility = 'visible';
-      m.element.style.opacity = '1';
-      m.element.style.pointerEvents = 'auto';
-      m.element.style.left = `${x}px`;
-      m.element.style.top = `${y}px`;
-    });
+      const drawX = m.smoothedX;
+      const drawY = m.smoothedY + m.declutterY;
+      screenPositions.push({ x: drawX, y: drawY, idx });
+
+      if (m.lastVisible !== true) {
+        m.lastVisible = true;
+        m.element.style.visibility = 'visible';
+        m.element.style.opacity = '1';
+        m.element.style.pointerEvents = 'auto';
+      }
+
+      if (!Number.isFinite(m.lastX) || !Number.isFinite(m.lastY)
+        || Math.abs(drawX - m.lastX) > 0.15
+        || Math.abs(drawY - m.lastY) > 0.15
+        || m.hovered !== m.lastHovered) {
+        m.lastX = drawX;
+        m.lastY = drawY;
+        m.lastHovered = m.hovered;
+        const scale = m.hovered ? ' scale(1.08)' : '';
+        m.element.style.transform = `translate3d(${drawX.toFixed(1)}px, ${drawY.toFixed(1)}px, 0) translate(-50%, -100%)${scale}`;
+      }
+    }
   }
 }
