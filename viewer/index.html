@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>13th Floor — 3D Reconstruction & Spatial Navigation</title>
     <style>:root { color-scheme: dark; }
       * { margin: 0; box-sizing: border-box; }
@@ -43,7 +43,7 @@
       }
 
       #toolbar {
-        position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20;
+        position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100;
         display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
         max-width: calc(100vw - 24px); background: rgba(18, 22, 28, 0.85);
         backdrop-filter: blur(8px); padding: 6px 12px; border-radius: 12px;
@@ -85,7 +85,7 @@
 
       #ar-nav-panel {
         position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-        z-index: 24; display: none; flex-direction: column; gap: 10px;
+        z-index: 40; display: none; flex-direction: column; gap: 10px;
         width: min(360px, calc(100vw - 24px)); padding: 14px;
         color: #e2e8f0; background: rgba(8, 15, 25, 0.88);
         border: 1px solid rgba(125, 211, 252, 0.55); border-radius: 16px;
@@ -143,6 +143,133 @@
         #ar-guidance { min-height: 58px; }
         #ar-compass { flex-basis: 54px; width: 54px; height: 54px; }
         #ar-direction-arrow { font-size: 30px; }
+      }
+
+      @media (max-width: 600px), (pointer: coarse) {
+        html, body { overscroll-behavior: none; }
+        #toolbar {
+          top: auto;
+          right: max(8px, env(safe-area-inset-right));
+          bottom: max(8px, env(safe-area-inset-bottom));
+          left: max(8px, env(safe-area-inset-left));
+          width: auto;
+          max-width: none;
+          transform: none;
+          justify-content: flex-start;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          overflow-y: hidden;
+          white-space: nowrap;
+          scrollbar-width: none;
+          padding: 6px;
+          border-radius: 14px;
+          -webkit-overflow-scrolling: touch;
+        }
+        #toolbar::-webkit-scrollbar { display: none; }
+        #toolbar .btn {
+          min-height: 44px;
+          min-width: 44px;
+          flex: 0 0 auto;
+          padding: 8px 10px;
+          font-size: 12px;
+        }
+        #hud {
+          bottom: calc(68px + env(safe-area-inset-bottom));
+          left: max(8px, env(safe-area-inset-left));
+          max-width: calc(100vw - 16px);
+          padding: 6px 8px;
+          font-size: 10px;
+          line-height: 1.45;
+        }
+        #hud-renderer,
+        #hud-model,
+        #hud-progress,
+        #hud-splat,
+        #hud-fps { display: none; }
+        #minimap {
+          right: max(8px, env(safe-area-inset-right));
+          bottom: calc(68px + env(safe-area-inset-bottom));
+          width: 112px;
+          padding: 5px;
+        }
+        #minimap-label { margin-bottom: 3px; font-size: 8px; }
+        #btn-collision-boxes {
+          right: max(8px, env(safe-area-inset-right));
+          bottom: calc(188px + env(safe-area-inset-bottom));
+          min-height: 44px;
+        }
+        #poi-hud {
+          position: fixed !important;
+          top: calc(8px + env(safe-area-inset-top)) !important;
+          right: max(8px, env(safe-area-inset-right)) !important;
+          left: max(8px, env(safe-area-inset-left)) !important;
+          width: auto !important;
+          min-width: 0 !important;
+          max-height: calc(42vh - env(safe-area-inset-top));
+          padding: 8px 10px !important;
+          border-radius: 12px;
+          font-size: 12px;
+        }
+        #poi-list-toggle {
+          min-height: 36px !important;
+          min-width: 44px;
+          font-size: 11px !important;
+        }
+        #poi-results-list {
+          max-height: calc(42vh - 100px) !important;
+          -webkit-overflow-scrolling: touch;
+        }
+        .poi-list-item { min-height: 44px; }
+        .poi-marker-pin {
+          min-height: 44px;
+          transform: translate(-50%, -100%);
+        }
+        #ar-nav-panel {
+          left: max(8px, env(safe-area-inset-left));
+          right: max(8px, env(safe-area-inset-right));
+          bottom: calc(68px + env(safe-area-inset-bottom));
+          width: auto;
+          transform: none;
+          max-height: calc(58vh - env(safe-area-inset-bottom));
+          overflow-y: auto;
+          gap: 7px;
+          padding: 10px 12px;
+          border-radius: 16px;
+          -webkit-overflow-scrolling: touch;
+        }
+        #ar-nav-close { min-width: 44px; min-height: 44px; }
+        #ar-target-select {
+          min-height: 44px;
+          padding: 8px 10px;
+          font-size: 16px;
+        }
+        #ar-guidance { min-height: 68px; }
+        #ar-compass { flex-basis: 64px; width: 64px; height: 64px; }
+        #ar-direction-arrow { font-size: 34px; }
+        #ar-distance { font-size: 18px; }
+        #ar-controls {
+          grid-template-columns: repeat(3, 52px);
+          gap: 6px;
+        }
+        #ar-controls button { width: 52px; height: 52px; font-size: 20px; }
+        #nav-hud-pill {
+          bottom: calc(68px + env(safe-area-inset-bottom)) !important;
+          left: 8px !important;
+          right: 8px !important;
+          width: auto;
+          max-width: none;
+          transform: none;
+          justify-content: center;
+          border-radius: 14px;
+          padding: 8px 10px;
+          gap: 7px;
+          flex-wrap: wrap;
+        }
+        #nav-hud-pill button {
+          min-height: 44px;
+          min-width: 44px;
+        }
+        .ar-navigation-active #poi-hud { display: none !important; }
       }
 </style>
   </head>
