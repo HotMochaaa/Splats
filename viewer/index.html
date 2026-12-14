@@ -148,15 +148,16 @@
       @media (max-width: 600px), (pointer: coarse) {
         html, body { overscroll-behavior: none; }
         #toolbar {
-          top: auto;
+          top: max(8px, env(safe-area-inset-top));
           right: max(8px, env(safe-area-inset-right));
-          bottom: max(8px, env(safe-area-inset-bottom));
+          bottom: auto;
           left: max(8px, env(safe-area-inset-left));
           width: auto;
           max-width: none;
           transform: none;
           justify-content: flex-start;
           flex-wrap: nowrap;
+          height: 48px;
           overflow-x: auto;
           overflow-y: hidden;
           white-space: nowrap;
@@ -167,67 +168,69 @@
         }
         #toolbar::-webkit-scrollbar { display: none; }
         #toolbar .btn {
-          min-height: 44px;
-          min-width: 44px;
+          min-height: 36px;
+          min-width: 36px;
           flex: 0 0 auto;
-          padding: 8px 10px;
-          font-size: 12px;
-        }
-        #hud {
-          bottom: calc(68px + env(safe-area-inset-bottom));
-          left: max(8px, env(safe-area-inset-left));
-          max-width: calc(100vw - 16px);
           padding: 6px 8px;
-          font-size: 10px;
-          line-height: 1.45;
+          font-size: 11px;
         }
-        #hud-renderer,
-        #hud-model,
-        #hud-progress,
-        #hud-splat,
-        #hud-fps { display: none; }
+        #btn-orbit { order: 1; }
+        #btn-walk { order: 2; }
+        #btn-ar-nav { order: 3; }
+        #btn-reset { order: 4; }
+        #btn-13th-floor { order: 5; }
+        #btn-v3d-superclean { order: 6; }
+        #btn-model-gate3,
+        #btn-debug-nav,
+        #btn-angle-limit,
+        #btn-bg-toggle,
+        #btn-points-toggle,
+        #btn-collision-boxes { display: none !important; }
+        #hud {
+          display: none;
+        }
         #minimap {
           right: max(8px, env(safe-area-inset-right));
-          bottom: calc(68px + env(safe-area-inset-bottom));
-          width: 112px;
-          padding: 5px;
+          bottom: max(8px, env(safe-area-inset-bottom));
+          width: 92px;
+          padding: 4px;
+          border-radius: 12px;
         }
-        #minimap-label { margin-bottom: 3px; font-size: 8px; }
-        #btn-collision-boxes {
-          right: max(8px, env(safe-area-inset-right));
-          bottom: calc(188px + env(safe-area-inset-bottom));
-          min-height: 44px;
-        }
+        #minimap-label { display: none; }
         #poi-hud {
           position: fixed !important;
-          top: calc(8px + env(safe-area-inset-top)) !important;
+          top: calc(64px + env(safe-area-inset-top)) !important;
           right: max(8px, env(safe-area-inset-right)) !important;
-          left: max(8px, env(safe-area-inset-left)) !important;
-          width: auto !important;
+          left: auto !important;
+          width: 220px !important;
           min-width: 0 !important;
-          max-height: calc(42vh - env(safe-area-inset-top));
-          padding: 8px 10px !important;
-          border-radius: 12px;
-          font-size: 12px;
+          max-height: 26vh;
+          padding: 7px 8px !important;
+          border-radius: 10px;
+          font-size: 11px;
+        }
+        #poi-hud #poi-panel-content > div:first-child {
+          display: none;
         }
         #poi-list-toggle {
-          min-height: 36px !important;
+          min-height: 32px !important;
           min-width: 44px;
-          font-size: 11px !important;
+          font-size: 10px !important;
         }
         #poi-results-list {
-          max-height: calc(42vh - 100px) !important;
+          max-height: 18vh !important;
           -webkit-overflow-scrolling: touch;
         }
-        .poi-list-item { min-height: 44px; }
+        .poi-list-item { min-height: 38px; }
         .poi-marker-pin {
-          min-height: 44px;
+          min-height: 36px;
+          font-size: 10px !important;
           transform: translate(-50%, -100%);
         }
         #ar-nav-panel {
           left: max(8px, env(safe-area-inset-left));
           right: max(8px, env(safe-area-inset-right));
-          bottom: calc(68px + env(safe-area-inset-bottom));
+          bottom: max(8px, env(safe-area-inset-bottom));
           width: auto;
           transform: none;
           max-height: calc(58vh - env(safe-area-inset-bottom));
@@ -253,7 +256,7 @@
         }
         #ar-controls button { width: 52px; height: 52px; font-size: 20px; }
         #nav-hud-pill {
-          bottom: calc(68px + env(safe-area-inset-bottom)) !important;
+          bottom: max(8px, env(safe-area-inset-bottom)) !important;
           left: 8px !important;
           right: 8px !important;
           width: auto;
