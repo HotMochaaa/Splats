@@ -216,9 +216,11 @@ async function init() {
 
   const btn13thFloor = document.getElementById('btn-13th-floor');
   const btnV3dSuperclean = document.getElementById('btn-v3d-superclean');
+  const btnV5Corridor = document.getElementById('btn-v5-corridor');
   const btnModelGate3 = document.getElementById('btn-model-gate3');
   const btnOrbit = document.getElementById('btn-orbit');
   const btnWalk = document.getElementById('btn-walk');
+  const btnVerticalMotion = document.getElementById('btn-vertical-motion');
   const btnDebugNav = document.getElementById('btn-debug-nav');
   const btnCollisionBoxes = document.getElementById('btn-collision-boxes');
   const btnAngleLimit = document.getElementById('btn-angle-limit');
@@ -302,10 +304,20 @@ async function init() {
     window.location.search = '?scene=custom-video-v3D';
   });
 
+  if (activeScene === 'custom-video-v5') {
+    btnV5Corridor?.classList.add('active');
+  } else {
+    btnV5Corridor?.classList.remove('active');
+  }
+  btnV5Corridor?.addEventListener('click', () => {
+    window.location.search = '?scene=custom-video-v5';
+  });
+
   function setMode(mode) {
     const prevMode = activeMode;
     activeMode = mode;
     const arActive = mode === 'ar';
+    poiManager?.setWalkMode(mode === 'fp');
     document.body.classList.toggle('ar-navigation-active', arActive);
     arPanel.classList.toggle('visible', arActive);
     arPanel.setAttribute('aria-hidden', String(!arActive));
@@ -314,6 +326,7 @@ async function init() {
     if (mode === 'orbit') {
       document.exitPointerLock?.();
       arController?.stop();
+      fpControls?.clearKeys?.();
       orbitControls.enabled = true;
       btnOrbit?.classList.add('active');
       btnWalk?.classList.remove('active');
@@ -322,6 +335,7 @@ async function init() {
       hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'} [Orbit: Drag to Rotate, Wheel to Zoom]`;
     } else if (arActive) {
       document.exitPointerLock?.();
+      fpControls?.clearKeys?.();
       orbitControls.enabled = false;
       btnWalk?.classList.remove('active');
       btnOrbit?.classList.remove('active');
@@ -334,8 +348,11 @@ async function init() {
       orbitControls.enabled = false;
       btnWalk?.classList.add('active');
       btnOrbit?.classList.remove('active');
-      fpControls.lock();
-      hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'} [Walk: WASD to Move, ESC to Orbit]`;
+      document.activeElement?.blur?.();
+      if (!document.pointerLockElement) {
+        fpControls.lock();
+      }
+      hudScene.textContent = `scene: ${config.name ?? config.id ?? 'scene'} [Walk: WASD · Aim dot + click POI · Enter Auto-Walk · ESC to Orbit]`;
     }
   }
 
@@ -357,6 +374,17 @@ async function init() {
     setAngleLimit(!angleLimitActive);
   });
 
+  btnVerticalMotion?.addEventListener('click', () => {
+    const enabled = !fpControls.verticalMotionEnabled;
+    fpControls.setVerticalMotionEnabled(enabled);
+    btnVerticalMotion.textContent = `↕ Vertical Motion: ${enabled ? 'ON' : 'OFF'}`;
+    btnVerticalMotion.classList.toggle('active', enabled);
+    btnVerticalMotion.setAttribute('aria-pressed', String(enabled));
+    btnVerticalMotion.title = enabled
+      ? 'Lock vertical motion'
+      : 'Unlock vertical motion (E/Space up, Q down)';
+  });
+
   function cycleBg() {
     bgModeIndex = (bgModeIndex + 1) % bgColors.length;
     if (!arController?.active || (!arController.hasLiveCamera && !arController.xrSession)) {
@@ -372,8 +400,21 @@ async function init() {
       // Start camera from real aligned camera pose v1_0011 in model_aligned_sim3d/images.txt
       camera.position.set(0.0, 1.311, -3.0);
       orbitControls.target.set(-1.44, 1.23, -0.37);
-    } else {
+    } else if (activeScene === 'custom-video-v3D') {
       // Original center pose for custom-video-v3D
+      camera.position.set(0.25, 0.2, 0.85);
+      orbitControls.target.set(0.25, -0.2, -0.4);
+    } else if (Array.isArray(config.spawn?.position)) {
+      const sp = config.spawn.position;
+      camera.position.set(sp[0], sp[1], sp[2]);
+      if (Array.isArray(config.spawn.target)) {
+        const tg = config.spawn.target;
+        orbitControls.target.set(tg[0], tg[1], tg[2]);
+      } else {
+        const yaw = config.spawn.yaw ?? 0;
+        orbitControls.target.set(sp[0] - Math.sin(yaw) * 2.5, sp[1], sp[2] - Math.cos(yaw) * 2.5);
+      }
+    } else {
       camera.position.set(0.25, 0.2, 0.85);
       orbitControls.target.set(0.25, -0.2, -0.4);
     }
@@ -411,6 +452,11 @@ async function init() {
 
   btnOrbit?.addEventListener('click', () => setMode('orbit'));
   btnWalk?.addEventListener('click', () => setMode('fp'));
+  renderer.domElement.addEventListener('pointerdown', (event) => {
+    if (activeMode !== 'fp' || event.button !== 0) return;
+    const selected = poiManager?.selectPOIAtScreenPoint(window.innerWidth / 2, window.innerHeight / 2);
+    if (selected) event.preventDefault();
+  });
   btnArNav?.addEventListener('click', () => {
     if (activeMode === 'ar') {
       camera.getWorldDirection(arForward);
@@ -428,9 +474,12 @@ async function init() {
       e.preventDefault();
       setMode(activeMode === 'orbit' ? 'fp' : 'orbit');
     } else if (e.code === 'KeyR') {
-      btnReset?.click();
+      if (activeMode !== 'fp') btnReset?.click();
     } else if (e.code === 'KeyB') {
       cycleBg();
+    } else if (e.code === 'Enter' && activeMode === 'fp') {
+      e.preventDefault();
+      if (!e.repeat) navigationController?.toggleAutoWalk();
     }
   });
 
@@ -438,12 +487,12 @@ async function init() {
     () => {
       if (activeMode === 'ar') return;
       crosshair.style.display = 'block';
-      setMode('fp');
+      if (activeMode !== 'fp') setMode('fp');
     },
     () => {
       if (activeMode === 'ar') return;
       crosshair.style.display = 'none';
-      setMode('orbit');
+      if (activeMode !== 'orbit') setMode('orbit');
     }
   );
 

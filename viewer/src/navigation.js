@@ -1320,7 +1320,7 @@ export class NavigationController {
         toTarget.normalize();
         const moveDistance = Math.min(this.autoWalkCurrentSpeed * dt, dist);
         if (this.fpControls) {
-          this.fpControls.moveHorizontal(toTarget.x * moveDistance, toTarget.z * moveDistance);
+          this.fpControls.moveHorizontal(toTarget.x * moveDistance, toTarget.z * moveDistance, true);
         } else {
           curPos.addScaledVector(toTarget, moveDistance);
         }

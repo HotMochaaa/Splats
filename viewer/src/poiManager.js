@@ -14,6 +14,7 @@ export class POIManager {
     this.selectedPOIId = null;
     this.minimap = null;
     this.isARMode = false;
+    this.isWalkMode = false;
     this.onSelectCallback = null;
     this._tempWorld = new THREE.Vector3();
     this._tempCam = new THREE.Vector3();
@@ -242,7 +243,7 @@ export class POIManager {
 
       el.addEventListener('click', (event) => {
         event.stopPropagation();
-        if (this.isARMode) {
+        if (this.isARMode || this.isWalkMode) {
           this.selectPOI(item);
         } else {
           this.focusOnPOI(item);
@@ -336,6 +337,18 @@ export class POIManager {
         : 'rgba(15, 23, 42, 0.84)';
       m.element.style.zIndex = selected ? '22' : '15';
     });
+  }
+
+  setWalkMode(enabled) {
+    this.isWalkMode = Boolean(enabled);
+  }
+
+  selectPOIAtScreenPoint(x, y) {
+    const target = document.elementFromPoint(x, y)?.closest('.poi-marker-pin');
+    const marker = this.markers.find((entry) => entry.element === target);
+    if (!marker) return false;
+    this.selectPOI(marker.data);
+    return true;
   }
 
   selectPOI(item) {

@@ -58,8 +58,9 @@ export async function loadScene(sceneUrl, options = {}) {
     }
   } else if (assets.splat) {
     const q = (config.transform && config.transform.quaternion) || [0, 0, 0, 1];
-    const fmt = assets.splat.endsWith('.ksplat') ? GaussianSplats3D.SceneFormat.KSplat
-      : assets.splat.endsWith('.splat') ? GaussianSplats3D.SceneFormat.Splat
+    const cleanSplatPath = assets.splat.split('?')[0].toLowerCase();
+    const fmt = cleanSplatPath.endsWith('.ksplat') ? GaussianSplats3D.SceneFormat.KSplat
+      : cleanSplatPath.endsWith('.splat') ? GaussianSplats3D.SceneFormat.Splat
         : GaussianSplats3D.SceneFormat.Ply;
     const renderOpts = config.renderOptions || {};
     const gpuAcceleratedSort = renderOpts.gpuAcceleratedSort ?? false;

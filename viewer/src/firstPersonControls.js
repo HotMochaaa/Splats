@@ -16,7 +16,6 @@ export class FirstPersonControls {
     this.eyeHeight = p.eyeHeight ?? 1.6;
     this.walkSpeed = p.walkSpeed ?? 3.2;
     this.sprintMultiplier = p.sprintMultiplier ?? 2.2;
-    this.flyVertical = p.flyVertical ?? false;
 
     const b = sceneConfig.bounds || { min: [-50, 0, -50], max: [50, 10, 50] };
 
@@ -26,6 +25,7 @@ export class FirstPersonControls {
     this.spawn = sceneConfig.spawn || { position: [0, this.eyeHeight, 0], yaw: 0 };
 
     this.keys = Object.create(null);
+    this.verticalMotionEnabled = false;
     this._velocity = new THREE.Vector3();
     this._forward = new THREE.Vector3();
     this._right = new THREE.Vector3();
@@ -34,10 +34,28 @@ export class FirstPersonControls {
 
     this._onKeyDown = (e) => this._setKey(e.code, true, e);
     this._onKeyUp = (e) => this._setKey(e.code, false);
+    this._onBlur = () => this.clearKeys();
     document.addEventListener('keydown', this._onKeyDown);
     document.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onBlur);
 
     this.reset();
+  }
+
+  clearKeys() {
+    for (const key in this.keys) {
+      this.keys[key] = false;
+    }
+  }
+
+  setVerticalMotionEnabled(enabled) {
+    this.verticalMotionEnabled = enabled;
+    this.keys.up = false;
+    this.keys.down = false;
+    this._velocity.y = 0;
+    if (!enabled) {
+      this._lockedY = this.camera.position.y;
+    }
   }
 
   get object() { return this.controls.object; }
@@ -249,12 +267,15 @@ export class FirstPersonControls {
     }
   }
 
-  moveHorizontal(deltaX, deltaZ) {
+  moveHorizontal(deltaX, deltaZ, ignoreCollisions = false) {
     const nextX = THREE.MathUtils.clamp(this.camera.position.x + deltaX, this.min.x, this.max.x);
     const nextZ = THREE.MathUtils.clamp(this.camera.position.z + deltaZ, this.min.z, this.max.z);
-    if (this.voxelGrid) {
+    if (ignoreCollisions) {
+      this.camera.position.x = nextX;
+      this.camera.position.z = nextZ;
+    } else if (this.voxelGrid) {
       this._moveWithVoxelGrid(nextX - this.camera.position.x, nextZ - this.camera.position.z);
-    } else if (this.navGrid && !this.flyVertical) {
+    } else if (this.navGrid) {
       this._moveWithNavMesh(nextX - this.camera.position.x, nextZ - this.camera.position.z);
     } else {
       this.camera.position.x = nextX;
@@ -269,8 +290,14 @@ export class FirstPersonControls {
       case 'KeyA': case 'ArrowLeft': this.keys.left = isDown; break;
       case 'KeyD': case 'ArrowRight': this.keys.right = isDown; break;
       case 'ShiftLeft': case 'ShiftRight': this.keys.sprint = isDown; break;
-      case 'KeyE': case 'Space': this.keys.up = isDown; if (event) event.preventDefault(); break;
-      case 'KeyQ': this.keys.down = isDown; break;
+      case 'KeyE': case 'Space':
+        if (this.verticalMotionEnabled) this.keys.up = isDown;
+        if (event) event.preventDefault();
+        break;
+      case 'KeyQ':
+        if (this.verticalMotionEnabled) this.keys.down = isDown;
+        if (event) event.preventDefault();
+        break;
       case 'KeyR':
         if (isDown) { this.reset(); if (event) event.preventDefault(); }
         break;
@@ -279,7 +306,8 @@ export class FirstPersonControls {
 
   reset() {
     const s = this.spawn.position;
-    this.camera.position.set(s[0], s[1] ?? this.eyeHeight, s[2]);
+    this._lockedY = s[1] ?? this.eyeHeight;
+    this.camera.position.set(s[0], this._lockedY, s[2]);
 
     this.camera.rotation.set(0, this.spawn.yaw ?? 0, 0, 'YXZ');
     this._velocity.set(0, 0, 0);
@@ -300,7 +328,7 @@ export class FirstPersonControls {
     if (this.keys.left) wish.sub(this._right);
     if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(speed);
     let wishY = 0;
-    if (this.flyVertical) {
+    if (this.verticalMotionEnabled) {
       if (this.keys.up) wishY += speed;
       if (this.keys.down) wishY -= speed;
     }
@@ -308,19 +336,22 @@ export class FirstPersonControls {
     const t = 1 - Math.exp(-12 * dt);
     this._velocity.x += (wish.x - this._velocity.x) * t;
     this._velocity.z += (wish.z - this._velocity.z) * t;
-    this._velocity.y += (wishY - this._velocity.y) * t;
-    if (this.voxelGrid) {
-      this._moveVerticalWithVoxelGrid(this._velocity.y * dt);
+    if (this.verticalMotionEnabled) {
+      this._velocity.y += (wishY - this._velocity.y) * t;
+      if (this.voxelGrid) {
+        this._moveVerticalWithVoxelGrid(this._velocity.y * dt);
+      } else {
+        this.camera.position.y = THREE.MathUtils.clamp(
+          this.camera.position.y + this._velocity.y * dt,
+          this.min.y,
+          this.max.y,
+        );
+      }
     } else {
-      this.camera.position.y += this._velocity.y * dt;
+      this._velocity.y = 0;
     }
     this.moveHorizontal(this._velocity.x * dt, this._velocity.z * dt);
-
-    if (!this.flyVertical) {
-      this.camera.position.y = this.eyeHeight;
-    } else {
-      this.camera.position.y = THREE.MathUtils.clamp(this.camera.position.y, this.min.y, this.max.y);
-    }
+    if (!this.verticalMotionEnabled) this.camera.position.y = this._lockedY;
 
     if (this.limitLookUp) {
       const maxUp = Math.PI * 0.28;
@@ -338,6 +369,7 @@ export class FirstPersonControls {
   dispose() {
     document.removeEventListener('keydown', this._onKeyDown);
     document.removeEventListener('keyup', this._onKeyUp);
+    window.removeEventListener('blur', this._onBlur);
     this.controls.dispose();
   }
 }

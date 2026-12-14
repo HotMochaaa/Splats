@@ -1,0 +1,60 @@
+{
+  "id": "custom-video-v5",
+  "name": "WhatsApp Portrait Capture (60fps)",
+  "description": "Portrait 60fps corridor walkthrough reconstructed under 500k splats with aspect-preserved frames.",
+  "coordinateSystem": "y-up",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 221,
+    "points": 9252,
+    "upEstimation": "auto-cam-row1"
+  },
+  "transform": {
+    "quaternion": [
+      0.98494,
+      9e-05,
+      0.145516,
+      0.093378
+    ]
+  },
+  "bounds": {
+    "min": [
+      -1.8456,
+      -1.1989,
+      -13.4519
+    ],
+    "max": [
+      2.1583,
+      0.92,
+      6.3616
+    ]
+  },
+  "spawn": {
+    "position": [
+      -0.8158,
+      -0.0003,
+      5.3616
+    ],
+    "target": [
+      -0.4351,
+      -0.0003,
+      2.8507
+    ],
+    "yaw": -0.15047
+  },
+  "player": {
+    "eyeHeight": -0.0003,
+    "walkSpeed": 1.8353,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat?v=338964",
+    "collision": "collision.json"
+  },
+  "renderOptions": {
+    "splatAlphaRemovalThreshold": 5,
+    "gpuAcceleratedSort": false
+  }
+}
