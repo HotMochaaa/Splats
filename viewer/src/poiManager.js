@@ -411,13 +411,10 @@ export class POIManager {
     if (transitionEl && transitionLabel) {
       transitionEl.dataset.direction = 'to-scene';
       transitionLabel.textContent = `Loading ${item.targetLabel || item.targetScene}...`;
-      transitionEl.classList.remove('active');
-      void transitionEl.offsetWidth;
       transitionEl.classList.add('active');
     }
-    setTimeout(() => {
-      window.location.search = `?scene=${encodeURIComponent(item.targetScene)}`;
-    }, 120);
+    this.renderer?.setAnimationLoop?.(null);
+    window.location.assign(`${window.location.pathname}?scene=${encodeURIComponent(item.targetScene)}`);
   }
 
   setARMode(enabled) {
