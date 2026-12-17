@@ -6,6 +6,7 @@
   "description": "NammaSpace Round 1 — web 3D viewer with desktop free-roaming",
   "scripts": {
     "dev": "vite",
+    "prepare-lfs": "node scripts/prepare-lfs.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },
