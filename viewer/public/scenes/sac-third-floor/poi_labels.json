@@ -101,6 +101,28 @@
       "targetScene": "auditorium-20k",
       "targetLabel": "Enter Auditorium",
       "note": "Independent coordinate frame — no shared 3D alignment claimed."
+    },
+    {
+      "id": "poi-gate-to-auditorium",
+      "label": "🚪 Auditorium Gate → Auditorium",
+      "name": "Auditorium Gate",
+      "category": "Door Link",
+      "position": [
+        -0.2,
+        0.0,
+        -4.0
+      ],
+      "size": [
+        0.6,
+        1.8,
+        1.0
+      ],
+      "color": "#f59e0b",
+      "touchTrigger": true,
+      "views_count": 20,
+      "targetScene": "auditorium-20k",
+      "targetLabel": "Enter Auditorium",
+      "note": "Touch loading zone in SAC 3F — enter region to load Auditorium."
     }
   ]
 }

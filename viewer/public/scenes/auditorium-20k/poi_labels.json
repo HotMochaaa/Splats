@@ -1,80 +1,6 @@
 {
   "objects": [
     {
-      "id": "poi-auditorium",
-      "label": "Auditorium",
-      "name": "Auditorium",
-      "category": "Space",
-      "position": [
-        0.1046,
-        -0.1196,
-        -0.5151
-      ],
-      "size": [
-        2.0,
-        2.0,
-        2.0
-      ],
-      "views_count": 1061
-    },
-    {
-      "id": "poi-auditorium-stage",
-      "label": "Stage",
-      "name": "Stage",
-      "category": "Landmark",
-      "position": [
-        -0.6779,
-        -0.1691,
-        -2.9869
-      ],
-      "size": [
-        1.5,
-        1.5,
-        1.5
-      ],
-      "views_count": 323
-    },
-    {
-      "id": "poi-door-to-corridor",
-      "label": "\ud83d\udeaa Corridor Door (Auditorium \u2194 Corridor)",
-      "name": "Corridor Door",
-      "category": "Door Link",
-      "position": [
-        1.613,
-        0.3992,
-        5.0281
-      ],
-      "size": [
-        1.0,
-        2.0,
-        1.0
-      ],
-      "views_count": 12,
-      "targetScene": "corridor-r2",
-      "targetLabel": "Enter Corridor",
-      "note": "Separate coordinate frame \u2014 bridge clip needed for shared 3D alignment."
-    },
-    {
-      "id": "poi-door-to-sac-3f",
-      "label": "🚪 SAC 3F Door (Auditorium ↔ SAC 3F)",
-      "name": "SAC 3F Door",
-      "category": "Door Link",
-      "position": [
-        2.1,
-        0.3992,
-        4.6
-      ],
-      "size": [
-        1.0,
-        2.0,
-        1.0
-      ],
-      "views_count": 12,
-      "targetScene": "sac-third-floor",
-      "targetLabel": "Enter SAC 3F",
-      "note": "Independent coordinate frame — no shared 3D alignment claimed."
-    },
-    {
       "id": "poi-stage-gate-sac-3f",
       "label": "🚪 Stage Gate → SAC 3F",
       "name": "Stage Gate (SAC 3F)",
@@ -95,6 +21,57 @@
       "targetScene": "sac-third-floor",
       "targetLabel": "Enter SAC 3F",
       "note": "Touch loading zone at Stage gate — enter region to load SAC 3F."
+    },
+    {
+      "id": "poi-stage",
+      "label": "Stage",
+      "name": "Stage",
+      "category": "Landmark",
+      "position": [
+        1.8,
+        -0.4,
+        -5.0
+      ],
+      "size": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "views_count": 323
+    },
+    {
+      "id": "poi-back-door-1",
+      "label": "Back door 1",
+      "name": "Back door 1",
+      "category": "Exit",
+      "position": [
+        1.6,
+        0.5,
+        5.0
+      ],
+      "size": [
+        1.0,
+        2.0,
+        1.0
+      ],
+      "views_count": 12
+    },
+    {
+      "id": "poi-back-door-2",
+      "label": "Back door 2",
+      "name": "Back door 2",
+      "category": "Exit",
+      "position": [
+        -3.5,
+        0.5,
+        3.6
+      ],
+      "size": [
+        1.0,
+        2.0,
+        1.0
+      ],
+      "views_count": 12
     }
   ]
 }

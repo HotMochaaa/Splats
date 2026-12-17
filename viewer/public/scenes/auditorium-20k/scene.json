@@ -49,7 +49,7 @@
   },
   "assets": {
     "mesh": null,
-    "splat": "splat/scene.ply",
+    "splat": "splat/scene_20k.ply",
     "collision": "collision.json"
   },
   "renderOptions": {

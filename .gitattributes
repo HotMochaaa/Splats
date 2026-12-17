@@ -1,1 +1,2 @@
 viewer/public/scenes/auditorium-20k/splat/scene.ply filter=lfs diff=lfs merge=lfs -text
+viewer/public/scenes/auditorium-20k/splat/scene_20k.ply filter=lfs diff=lfs merge=lfs -text

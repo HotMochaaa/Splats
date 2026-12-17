@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection', (e) => logErr('promise', String(e.
 const _cerr = console.error.bind(console);
 console.error = (...a) => { logErr('console', a.map(String).join(' ')); _cerr(...a); };
 const _cwarn = console.warn.bind(console);
-console.warn = (...a) => { logErr('warn', a.map(String).join(' ')); _cwarn(...a); };
+console.warn = (...a) => { _cwarn(...a); };
 
 const urlParams = new URLSearchParams(window.location.search);
 const activeScene = urlParams.get('scene') || 'custom-video-v3D';

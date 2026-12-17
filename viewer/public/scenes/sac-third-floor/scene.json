@@ -32,14 +32,14 @@
   },
   "spawn": {
     "position": [
-      -0.5987,
-      -0.0344,
-      0.6949
+      -0.6,
+      0.0,
+      -3.9
     ],
-    "yaw": -0.0063
+    "yaw": 3.1416
   },
   "player": {
-    "eyeHeight": -0.0344,
+    "eyeHeight": 0.0,
     "walkSpeed": 1.6821,
     "sprintMultiplier": 2.2,
     "flyVertical": true
