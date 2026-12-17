@@ -259,23 +259,22 @@ export class FirstPersonControls {
   }
 
   _isBodyBlocked(x, y, z) {
+    const bodyBand = this.voxelGrid?.bodyBand;
+    const bodyMinY = y - (bodyBand?.[0] ?? 0.35);
+    const bodyMaxY = y + (bodyBand?.[1] ?? 0.2);
     if (this.voxelGrid) {
-      const { blocked, width, height, depth, minX, minY, minZ, cellSize, bodyBand } = this.voxelGrid;
+      const { blocked, width, height, depth, minX, minY, minZ, cellSize } = this.voxelGrid;
       const gx = Math.floor((x - minX) / cellSize);
       const gz = Math.floor((z - minZ) / cellSize);
       if (gx < 0 || gx >= width || gz < 0 || gz >= depth) return true;
-      const yMin = y - (bodyBand?.[0] ?? 0);
-      const yMax = y + (bodyBand?.[1] ?? 0);
-      const gy0 = THREE.MathUtils.clamp(Math.floor((yMin - minY) / cellSize), 0, height - 1);
-      const gy1 = THREE.MathUtils.clamp(Math.floor((yMax - minY) / cellSize), 0, height - 1);
+      const gy0 = THREE.MathUtils.clamp(Math.floor((bodyMinY - minY) / cellSize), 0, height - 1);
+      const gy1 = THREE.MathUtils.clamp(Math.floor((bodyMaxY - minY) / cellSize), 0, height - 1);
       for (let gy = gy0; gy <= gy1; gy++) {
         if (blocked[(gy * depth + gz) * width + gx] === 1) return true;
       }
     }
     if (this.collisionBoxes.length > 0) {
       const pad = 0.04;
-      const bodyMinY = y - (this.voxelGrid?.bodyBand?.[0] ?? 0.35);
-      const bodyMaxY = y + (this.voxelGrid?.bodyBand?.[1] ?? 0.2);
       for (let i = 0; i < this.collisionBoxes.length; i++) {
         const b = this.collisionBoxes[i];
         if (x >= b.min[0] - pad && x <= b.max[0] + pad
@@ -283,6 +282,14 @@ export class FirstPersonControls {
           && bodyMaxY >= b.min[1] && bodyMinY <= b.max[1]) {
           return true;
         }
+      }
+    }
+    for (let i = 0; i < this.aabbBoxes.length; i++) {
+      const box = this.aabbBoxes[i];
+      if (x + this.collisionRadius > box.min[0] && x - this.collisionRadius < box.max[0]
+        && z + this.collisionRadius > box.min[2] && z - this.collisionRadius < box.max[2]
+        && bodyMaxY > box.min[1] && bodyMinY < box.max[1]) {
+        return true;
       }
     }
     return false;
@@ -384,10 +391,10 @@ export class FirstPersonControls {
     if (ignoreCollisions || !this.collisionEnabled) {
       this.camera.position.x = nextX;
       this.camera.position.z = nextZ;
-    } else if (this.aabbBoxes.length > 0) {
-      this._moveWithAABBs(nextX - this.camera.position.x, nextZ - this.camera.position.z);
     } else if (this.voxelGrid) {
       this._moveWithVoxelGrid(nextX - this.camera.position.x, nextZ - this.camera.position.z);
+    } else if (this.aabbBoxes.length > 0) {
+      this._moveWithAABBs(nextX - this.camera.position.x, nextZ - this.camera.position.z);
     } else if (this.navGrid) {
       this._moveWithNavMesh(nextX - this.camera.position.x, nextZ - this.camera.position.z);
     } else {
