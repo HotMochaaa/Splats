@@ -571,7 +571,9 @@ function animate(_time, xrFrame) {
   if (activeMode === 'orbit' && orbitControls) orbitControls.update();
   if (navigationController) navigationController.update(dt);
   if (minimap) minimap.update();
-  renderer.render(scene, camera);
+  if (!arController?.shouldRenderScene || arController.shouldRenderScene()) {
+    renderer.render(scene, camera);
+  }
   if (poiManager) poiManager.update(dt);
 
   fpsAccum += dt; fpsFrames++; fpsTimer += dt;

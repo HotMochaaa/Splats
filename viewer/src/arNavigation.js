@@ -645,8 +645,9 @@ export class ARNavigationController {
       this.stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 640 },
+          height: { ideal: 360 },
+          frameRate: { ideal: 30, max: 30 },
         },
         audio: false,
       });
@@ -726,14 +727,23 @@ export class ARNavigationController {
     if (this.hasLiveCamera || this.xrSession) {
       this.scene.background = null;
       this.renderer.setClearColor(0x000000, 0);
-      this.renderer.setPixelRatio(this.xrSession ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 1.5));
+      this.renderer.setPixelRatio(this.xrSession
+        ? Math.min(window.devicePixelRatio, 2)
+        : this.showTwinOverlay ? Math.min(window.devicePixelRatio, 1.25) : 1);
       if (this.root) this.root.visible = this.showTwinOverlay;
+      if (!this.showTwinOverlay && !this.xrSession) {
+        this.renderer.clear(true, true, true);
+      }
     } else {
       this.scene.background = this.getDefaultBgColor();
       this.renderer.setClearColor(0x000000, 1);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       if (this.root) this.root.visible = true;
     }
+  }
+
+  shouldRenderScene() {
+    return !this.hasLiveCamera || this.showTwinOverlay || Boolean(this.xrSession);
   }
 
   _updateTwinToggleUI() {
