@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "prepare-lfs": "node scripts/prepare-lfs.mjs",
-    "build": "vite build",
+    "build": "npm run prepare-lfs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
