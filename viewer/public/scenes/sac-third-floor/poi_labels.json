@@ -1,88 +1,102 @@
 {
   "objects": [
     {
-      "id": "poi-lobby-desk",
-      "label": "Blue Reception Desk",
-      "name": "Blue Reception Desk",
-      "category": "Landmark",
-      "position": [
-        0.2066,
-        -0.057,
-        1.496
-      ],
-      "size": [
-        1.5,
-        1.5,
-        1.5
-      ],
-      "views_count": 45
-    },
-    {
-      "id": "poi-elevator-lobby",
-      "label": "3F Elevator Lobby",
-      "name": "3F Elevator Lobby",
-      "category": "Lobby",
-      "position": [
-        1.4072,
-        -0.009,
-        4.0886
-      ],
-      "size": [
-        2.0,
-        2.0,
-        2.0
-      ],
-      "views_count": 60
-    },
-    {
-      "id": "poi-restroom-corridor",
-      "label": "West Corridor & Restrooms",
-      "name": "West Corridor & Restrooms",
-      "category": "Corridor",
-      "position": [
-        -3.5602,
-        -0.0437,
-        4.2087
-      ],
-      "size": [
-        1.8,
-        1.8,
-        1.8
-      ],
-      "views_count": 50
-    },
-    {
-      "id": "poi-staircase-door",
-      "label": "Emergency Staircase Door",
-      "name": "Emergency Staircase Door",
+      "id": "poi-fire-exit",
+      "label": "Fire exit",
+      "name": "Fire exit",
       "category": "Exit",
-      "position": [
-        -0.5623,
-        -0.1126,
-        -5.0972
-      ],
-      "size": [
-        1.2,
-        2.0,
-        1.2
-      ],
-      "views_count": 35
+      "position": [-1.1, -0.1, -5.3],
+      "size": [1.0, 2.0, 1.0],
+      "views_count": 0
+    },
+    {
+      "id": "poi-fire-hose",
+      "label": "Fire hose",
+      "name": "Fire hose",
+      "category": "Safety",
+      "position": [-0.5, 0.0, -5.6],
+      "size": [0.8, 1.5, 0.8],
+      "views_count": 0
+    },
+    {
+      "id": "poi-fire-extinguisher-1",
+      "label": "Fire extinguisher1",
+      "name": "Fire extinguisher1",
+      "category": "Safety",
+      "position": [-1.0, 0.0, -1.8],
+      "size": [0.6, 1.2, 0.6],
+      "views_count": 0
+    },
+    {
+      "id": "poi-fire-extinguisher-2",
+      "label": "Fire extinguisher2",
+      "name": "Fire extinguisher2",
+      "category": "Safety",
+      "position": [-1.1, 0.0, 1.7],
+      "size": [0.6, 1.2, 0.6],
+      "views_count": 0
+    },
+    {
+      "id": "poi-trash-can",
+      "label": "Trash can",
+      "name": "Trash can",
+      "category": "Utility",
+      "position": [-1.0, -0.2, 3.6],
+      "size": [0.8, 1.2, 0.8],
+      "views_count": 0
+    },
+    {
+      "id": "poi-wood-table",
+      "label": "Wood Table",
+      "name": "Wood Table",
+      "category": "Furniture",
+      "position": [2.3, 0.0, 4.3],
+      "size": [1.5, 1.0, 1.5],
+      "views_count": 0
+    },
+    {
+      "id": "poi-mens-restroom",
+      "label": "Men's restroom",
+      "name": "Men's restroom",
+      "category": "Restroom",
+      "position": [-1.7, 0.0, 4.6],
+      "size": [1.0, 1.5, 1.0],
+      "views_count": 0
+    },
+    {
+      "id": "poi-womens-restroom",
+      "label": "Women restroom",
+      "name": "Women restroom",
+      "category": "Restroom",
+      "position": [-3.1, 0.0, 4.5],
+      "size": [1.0, 1.5, 1.0],
+      "views_count": 0
+    },
+    {
+      "id": "poi-blue-reception-desk",
+      "label": "Blue reception desk",
+      "name": "Blue reception desk",
+      "category": "Landmark",
+      "position": [1.8, -0.2, 2.5],
+      "size": [1.5, 1.5, 1.5],
+      "views_count": 0
+    },
+    {
+      "id": "poi-west-corridor",
+      "label": "west corridor",
+      "name": "west corridor",
+      "category": "Corridor",
+      "position": [-3.5602, -0.0437, 4.2087],
+      "size": [1.8, 1.8, 1.8],
+      "views_count": 0
     },
     {
       "id": "poi-door-to-auditorium",
       "label": "🚪 Auditorium Door (SAC 3F ↔ Auditorium)",
       "name": "Auditorium Door",
       "category": "Door Link",
-      "position": [
-        3.3344,
-        0.1925,
-        0.944
-      ],
-      "size": [
-        1.0,
-        2.0,
-        1.0
-      ],
+      "position": [3.3344, 0.1925, 0.944],
+      "size": [1.0, 2.0, 1.0],
       "views_count": 20,
       "targetScene": "auditorium-20k",
       "targetLabel": "Enter Auditorium",
