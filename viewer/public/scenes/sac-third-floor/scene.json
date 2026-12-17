@@ -38,6 +38,15 @@
     ],
     "yaw": 3.1416
   },
+  "collisionRoutes": [
+    {
+      "name": "corridor-to-elevator",
+      "points": [
+        [-3.5602, 4.2087],
+        [1.4072, 4.0886]
+      ]
+    }
+  ],
   "player": {
     "eyeHeight": 0.0,
     "walkSpeed": 1.6821,

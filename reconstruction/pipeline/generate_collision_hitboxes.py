@@ -12,6 +12,75 @@ from scipy import ndimage
 from clean_splat import _parse_ply_buffer
 
 
+def load_ply_xyz(ply_path: Path) -> tuple[list[str], np.ndarray]:
+    """Loads x/y/z coordinates from binary or ASCII PLY files."""
+    with ply_path.open("rb") as stream:
+        header = b""
+        while b"end_header\n" not in header:
+            chunk = stream.read(1)
+            if not chunk:
+                raise ValueError(f"premature EOF without 'end_header' in {ply_path}")
+            header += chunk
+
+        header_lines = header.decode("ascii").splitlines()
+        attrs = [
+            line.split()[-1]
+            for line in header_lines
+            if line.startswith("property ")
+        ]
+        vertex_count = next(
+            int(line.split()[2])
+            for line in header_lines
+            if line.startswith("element vertex ")
+        )
+        is_ascii = any(line.startswith("format ascii ") for line in header_lines)
+
+        if is_ascii:
+            data = np.asarray(
+                [line.split() for line in stream.read().decode("ascii").splitlines() if line.strip()],
+                dtype=np.float64,
+            )
+            if data.shape != (vertex_count, len(attrs)):
+                raise ValueError(f"Unexpected ASCII PLY vertex shape in {ply_path}")
+            return attrs, data
+
+    _, attrs, mat = _parse_ply_buffer(str(ply_path))
+    return attrs, mat
+
+
+def carve_line(
+    blocked: np.ndarray,
+    origin: np.ndarray,
+    cell_size: float,
+    start: np.ndarray,
+    end: np.ndarray,
+    carve_xz: float,
+    y0: int,
+    y1: int,
+) -> None:
+    """Clears a 3D tunnel along an XZ line."""
+    height, depth, width = blocked.shape
+    delta = end - start
+    distance = float(np.linalg.norm(delta))
+    if distance <= 1e-6:
+        points = [start]
+    else:
+        steps = max(1, int(math.ceil(distance / cell_size)))
+        points = [start + delta * (step / steps) for step in range(steps + 1)]
+
+    rx_c = int(math.ceil(carve_xz / cell_size))
+    for point in points:
+        cx = int(math.floor((point[0] - origin[0]) / cell_size))
+        cz = int(math.floor((point[2] - origin[2]) / cell_size))
+        for ddz in range(-rx_c, rx_c + 1):
+            for ddx in range(-rx_c, rx_c + 1):
+                if (ddx * ddx + ddz * ddz) * (cell_size * cell_size) > carve_xz * carve_xz:
+                    continue
+                xx, zz = cx + ddx, cz + ddz
+                if 0 <= xx < width and 0 <= zz < depth:
+                    blocked[y0:y1, zz, xx] = False
+
+
 def rotate_points(points: np.ndarray, quaternion: list[float]) -> np.ndarray:
     """Rotates Nx3 points by Three.js-convention quaternion [qx, qy, qz, qw]."""
     u = np.asarray(quaternion[:3], dtype=np.float64)
@@ -159,7 +228,7 @@ def generate_collision_and_hitboxes(
     maximum = np.asarray(scene["bounds"]["max"], dtype=np.float64)
     quaternion = scene["transform"]["quaternion"]
 
-    _, attrs, mat = _parse_ply_buffer(str(ply_path))
+    attrs, mat = load_ply_xyz(ply_path)
     xyz = mat[:, [attrs.index("x"), attrs.index("y"), attrs.index("z")]].astype(np.float64)
     pts = rotate_points(xyz, quaternion)
 
@@ -225,6 +294,27 @@ def generate_collision_and_hitboxes(
                         y0 = max(0, cy - y_dn)
                         y1 = min(height, cy + y_up + 1)
                         blocked[y0:y1, zz, xx] = False
+
+    route_y = float(scene.get("spawn", {}).get("position", [0, 0, 0])[1])
+    route_cy = int(math.floor((route_y - origin[1]) / cell_size))
+    route_y0 = max(0, route_cy - y_dn)
+    route_y1 = min(height, route_cy + y_up + 3)
+    for route in scene.get("collisionRoutes", []):
+        points = route.get("points") if isinstance(route, dict) else None
+        if not isinstance(points, list) or len(points) < 2:
+            continue
+        route_points = [
+            np.asarray([point[0], route_y, point[1]], dtype=np.float64)
+            for point in points
+            if isinstance(point, list) and len(point) >= 2
+        ]
+        if len(route_points) < 2:
+            continue
+        for start, end in zip(route_points, route_points[1:]):
+            carve_line(
+                blocked, origin, cell_size, start, end,
+                carve_xz, route_y0, route_y1,
+            )
 
     # Build local body-height collision boxes excluding floor and ceiling
     xs_world = origin[0] + (np.arange(width) + 0.5) * cell_size
