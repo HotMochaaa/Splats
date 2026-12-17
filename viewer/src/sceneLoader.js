@@ -79,6 +79,18 @@ export async function loadScene(sceneUrl, options = {}) {
       if (hasShParam) viewerOpts.sphericalHarmonicsDegree = shDegree;
 
       const dropIn = new GaussianSplats3D.DropInViewer(viewerOpts);
+      let splatLoadUrl = baseUrl + assets.splat;
+      let splatObjectUrl = null;
+
+      if (fmt === GaussianSplats3D.SceneFormat.Ply) {
+        const response = await fetch(splatLoadUrl, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`PLY not found: ${splatLoadUrl} (${response.status})`);
+        }
+        const splatBlob = await response.blob();
+        splatObjectUrl = URL.createObjectURL(splatBlob);
+        splatLoadUrl = splatObjectUrl;
+      }
 
       if (options.onProgress) {
         options.onProgress(0, '0%');
@@ -97,7 +109,11 @@ export async function loadScene(sceneUrl, options = {}) {
       };
       if (hasShParam) sceneOpts.sphericalHarmonicsDegree = shDegree;
 
-      await dropIn.addSplatScene(baseUrl + assets.splat, sceneOpts);
+      try {
+        await dropIn.addSplatScene(splatLoadUrl, sceneOpts);
+      } finally {
+        if (splatObjectUrl) URL.revokeObjectURL(splatObjectUrl);
+      }
 
       root.add(dropIn);
       const mesh = dropIn.splatMesh;
