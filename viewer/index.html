@@ -141,15 +141,15 @@
       }
 
       #toolbar {
-        position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100;
-        display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+        position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 100;
+        display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
         max-width: calc(100vw - 24px); background: rgba(18, 22, 28, 0.85);
-        backdrop-filter: blur(8px); padding: 6px 12px; border-radius: 12px;
+        backdrop-filter: blur(8px); padding: 5px 10px; border-radius: 12px;
         border: 1px solid #2f3844; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
       }
       .btn {
         background: #222a35; border: 1px solid #3c4856; color: #d0dae5;
-        padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500;
+        padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: 500;
         cursor: pointer; transition: all 0.15s ease;
       }
       .btn:hover { background: #2f3b4a; border-color: #526377; color: #fff; }
@@ -159,8 +159,13 @@
         position: fixed; right: 12px; bottom: 232px; z-index: 21;
         background: rgba(18, 22, 28, 0.9); backdrop-filter: blur(8px);
       }
+      #btn-export-collision {
+        position: fixed; right: 12px; bottom: 272px; z-index: 21;
+        background: rgba(18, 22, 28, 0.9); backdrop-filter: blur(8px);
+      }
       @media (max-width: 600px) {
         #btn-collision-boxes { right: 8px; bottom: 188px; }
+        #btn-export-collision { right: 8px; bottom: 228px; }
       }
       #minimap {
         position: fixed; right: 12px; bottom: 12px; z-index: 6;
@@ -411,7 +416,8 @@
     <div id="toolbar">
       <button id="btn-13th-floor" class="btn" style="color:#38bdf8;font-weight:600;background:#0369a1;border-color:#38bdf8;" title="13th Floor: Multi-video 3DGS model, metric scale, level floor, and A* obstacle avoidance">🏢 13th Floor</button>
       <button id="btn-v3d-superclean" class="btn" style="color:#e0e7ff;font-weight:600;background:#312e81;border-color:#6366f1;" title="Dedicated High-Clarity Model: Aggressive scale regularization penalty (5e-8), floaters eradicated, SH=2">✨ v3D SuperClean</button>
-      <button id="btn-v5-corridor" class="btn" style="color:#ecfeff;font-weight:600;background:#0f766e;border-color:#14b8a6;" title="Portrait 60fps MP4 Corridor Reconstruction (&lt;500k splats)">📹 Corridor v5</button>
+      <button id="btn-auditorium" class="btn" style="color:#fef3c7;font-weight:600;background:#92400e;border-color:#f59e0b;" title="Auditorium (6 connected clips, independent coordinate frame)">🏛️ Auditorium</button>
+      <button id="btn-sac-3f" class="btn" style="color:#fef9c3;font-weight:600;background:#854d0e;border-color:#facc15;" title="New SAC Third Floor (COLMAP sparse preview)">🏫 SAC 3F</button>
       <button id="btn-model-gate3" class="btn" title="Gate 3 (ext): Extended full route model (1.2M splats, 916 cameras)">Gate 3 (ext)</button>
       <button id="btn-orbit" class="btn active">🔄 Orbit &amp; Zoom</button>
       <button id="btn-walk" class="btn">🚶 Walk (WASD)</button>
@@ -423,7 +429,8 @@
       <button id="btn-points-toggle" class="btn" title="Toggle between 3DGS Splat and 188k Colored Point Cloud Fallback">☁️ Points Fallback</button>
       <button id="btn-reset" class="btn">🎯 Center</button>
     </div>
-    <button id="btn-collision-boxes" class="btn" type="button" aria-pressed="false">🧱 Collision Boxes: OFF</button>
+    <button id="btn-collision-boxes" class="btn" type="button" aria-pressed="false">🧱 Collision: ON · Boxes: HIDDEN</button>
+    <button id="btn-export-collision" class="btn" type="button" hidden>Export collision_boxes.json</button>
     <div id="hud">
       <div><b>13th Floor Spatial Reconstruction</b></div>
       <div id="hud-scene">scene: —</div>

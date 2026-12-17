@@ -53,8 +53,11 @@ def clean(
     min_alpha_thresh: float = ALPHA_FLOOR_DEFAULT,
     knn_neighbors: int = SOR_NEIGHBORS_DEFAULT,
     std_dev_ratio: float = 1.5,
+    max_aniso: float | None = None,
+    max_needle_ratio: float | None = None,
+    max_scale_med_mult: float | None = None,
 ) -> np.ndarray:
-    """Removes isolated floaters, sky-blobs, and transparent haze from 3DGS point cloud."""
+    """Removes isolated floaters, sky-blobs, extreme anisotropy/scale outliers, and transparent haze."""
     lookup = {name: idx for idx, name in enumerate(attr_names)}
     coords = point_matrix[:, [lookup['x'], lookup['y'], lookup['z']]]
 
@@ -70,11 +73,21 @@ def clean(
         alphas = 1.0 / (1.0 + np.exp(-point_matrix[:, lookup['opacity']]))
         valid_mask &= (alphas >= min_alpha_thresh)
 
-    # 2. Giant floater caps — suppress expansive needles and sky blobs
+    # 2. Giant floater & extreme anisotropy/scale caps
     scale_keys = ('scale_0', 'scale_1', 'scale_2')
     if all(k in lookup for k in scale_keys):
-        radii = np.exp(point_matrix[:, [lookup[k] for k in scale_keys]]).max(axis=1)
-        valid_mask &= (radii <= max_radius_ratio * scene_span)
+        scales_sorted = np.sort(np.exp(point_matrix[:, [lookup[k] for k in scale_keys]]), axis=1)
+        sml, mid, big = scales_sorted[:, 0], scales_sorted[:, 1], scales_sorted[:, 2]
+        valid_mask &= (big <= max_radius_ratio * scene_span)
+        if max_scale_med_mult is not None:
+            med_big = float(np.median(big))
+            valid_mask &= (big <= max_scale_med_mult * med_big)
+        if max_aniso is not None:
+            aniso = big / np.maximum(sml, 1e-8)
+            valid_mask &= (aniso <= max_aniso)
+        if max_needle_ratio is not None:
+            needle = big / np.maximum(mid, 1e-8)
+            valid_mask &= (needle <= max_needle_ratio)
 
     # 3. Spatial voxel hashing for isolated noise clusters
     grid_size = scene_span / voxel_bins
@@ -132,6 +145,9 @@ def main(argv=None):
     cli.add_argument("--min-alpha", type=float, default=ALPHA_FLOOR_DEFAULT)
     cli.add_argument("--sor-k", type=int, default=SOR_NEIGHBORS_DEFAULT)
     cli.add_argument("--std-ratio", type=float, default=1.5)
+    cli.add_argument("--max-aniso", type=float, default=None, help="optional max (max_scale/min_scale) ratio")
+    cli.add_argument("--max-needle-ratio", type=float, default=None, help="optional max (max_scale/mid_scale) ratio")
+    cli.add_argument("--max-scale-med-mult", type=float, default=None, help="optional max_scale cap as multiple of median")
     args = cli.parse_args(argv)
 
     try:
@@ -147,7 +163,10 @@ def main(argv=None):
         max_radius_ratio=args.max_splat_frac,
         min_alpha_thresh=args.min_alpha,
         knn_neighbors=args.sor_k,
-        std_dev_ratio=args.std_ratio
+        std_dev_ratio=args.std_ratio,
+        max_aniso=args.max_aniso,
+        max_needle_ratio=args.max_needle_ratio,
+        max_scale_med_mult=args.max_scale_med_mult,
     )
     _serialize_ply(args.clean_ply, header, data_block, mask)
 

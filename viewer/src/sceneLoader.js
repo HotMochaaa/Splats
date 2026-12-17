@@ -37,7 +37,7 @@ export async function loadScene(sceneUrl, options = {}) {
   }
   debug.splatFile = assets.splat;
 
-  const isPointsMode = urlParams.get('mode') === 'points';
+  const isPointsMode = urlParams.get('mode') === 'points' || (!assets.splat && !assets.mesh && Boolean(assets.points));
 
   if (isPointsMode) {
     const plyUrl = baseUrl + (assets.points || 'points.ply');
@@ -48,7 +48,8 @@ export async function loadScene(sceneUrl, options = {}) {
       pts.quaternion.set(tq[0], tq[1], tq[2], tq[3]);
     }
     root.add(pts);
-    debug.splatCount = '188,052 colored points';
+    const ptCount = pts.geometry?.attributes?.position?.count;
+    debug.splatCount = Number.isFinite(ptCount) ? `${ptCount.toLocaleString()} colored points` : 'colored points';
   } else if (assets.mesh) {
     if (assets.mesh.endsWith('.glb') || assets.mesh.endsWith('.gltf')) {
       const gltf = await new GLTFLoader().loadAsync(baseUrl + assets.mesh);
@@ -73,6 +74,7 @@ export async function loadScene(sceneUrl, options = {}) {
         gpuAcceleratedSort: gpuAcceleratedSort,
         sharedMemoryForWorkers: false,
         optimizeSplatData: false,
+        sceneRevealMode: GaussianSplats3D.SceneRevealMode.Instant,
       };
       if (hasShParam) viewerOpts.sphericalHarmonicsDegree = shDegree;
 

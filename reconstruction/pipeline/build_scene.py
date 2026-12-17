@@ -89,9 +89,9 @@ def _mat_to_quaternion(mat: Sequence[Sequence[float]]) -> list[float]:
     return [round(x, 6), round(y, 6), round(z, 6), round(w, 6)]
 
 def _compute_cam_up(image_entry) -> Tuple[float, float, float]:
-    r_cam2world = quat_to_rotmat(image_entry.qvec)
-    # COLMAP camera up points along negative Y axis in camera coordinates
-    return (-r_cam2world[0][1], -r_cam2world[1][1], -r_cam2world[2][1])
+    r_world2cam = quat_to_rotmat(image_entry.qvec)
+    # Row 1 of R_world2cam is camera +Y (down) in world coordinates; negate for camera-up
+    return (-r_world2cam[1][0], -r_world2cam[1][1], -r_world2cam[1][2])
 
 def _quantile_clip(sorted_sequence: Sequence[float], percentile: float) -> float:
     if not sorted_sequence:

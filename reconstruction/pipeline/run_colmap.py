@@ -39,30 +39,64 @@ def _promote_dense_cluster(sparse_root: str) -> None:
         if os.path.exists(staging_dir):
             shutil.rmtree(staging_dir, ignore_errors=True)
 
+def _supports_gpu(bin_colmap: str) -> bool:
+    """Checks whether the configured COLMAP binary was built with GPU support."""
+    try:
+        proc = subprocess.run([bin_colmap, "-h"], capture_output=True, text=True, timeout=10)
+        banner = (proc.stdout or "") + (proc.stderr or "")
+        return "without GPU support" not in banner
+    except OSError:
+        return False
+
 def run_colmap(frames_dir: str, workspace_out: str, global_cfg: dict, execute_live: bool) -> int:
     """Runs COLMAP feature extraction, sequential matching, mapper, and model text export."""
     c_opts = global_cfg.get("colmap", {})
+    p_opts = global_cfg.get("preprocess", {})
     bin_colmap = resolve_tool("colmap", global_cfg, "COLMAP_BIN")
     database_file = os.path.join(workspace_out, "database.db")
     sparse_folder = os.path.join(workspace_out, "sparse")
-    
-    use_cuda = "1" if c_opts.get("use_gpu", True) else "0"
+
+    want_gpu = bool(c_opts.get("use_gpu", False))
+    if want_gpu and not _supports_gpu(bin_colmap):
+        print("[run_colmap] COLMAP binary was built without GPU support; falling back to CPU.", file=sys.stderr)
+        want_gpu = False
+    use_cuda = "1" if want_gpu else "0"
+
+    default_threads = min(14, max(1, os.cpu_count() or 8))
+    num_threads = str(c_opts.get("num_threads", default_threads))
     cam_model = c_opts.get("camera_model", "OPENCV")
     shared_cam = "1" if c_opts.get("single_camera", True) else "0"
     matcher_algo = c_opts.get("matcher", "sequential") + "_matcher"
+    overlap = str(c_opts.get("sequential_overlap", 14))
+    quadratic_overlap = "1" if c_opts.get("quadratic_overlap", True) else "0"
+    max_image_size = p_opts.get("max_width")
 
-    matching_args = [bin_colmap, matcher_algo, "--database_path", database_file, "--FeatureMatching.use_gpu", use_cuda]
+    extract_args = [
+        bin_colmap, "feature_extractor", "--database_path", database_file, "--image_path", frames_dir,
+        "--ImageReader.camera_model", cam_model, "--ImageReader.single_camera", shared_cam,
+        "--FeatureExtraction.num_threads", num_threads,
+        "--FeatureExtraction.use_gpu", use_cuda,
+    ]
+    if max_image_size:
+        extract_args.extend(["--FeatureExtraction.max_image_size", str(max_image_size)])
+
+    matching_args = [
+        bin_colmap, matcher_algo, "--database_path", database_file,
+        "--FeatureMatching.num_threads", num_threads,
+        "--FeatureMatching.use_gpu", use_cuda,
+    ]
     if "sequential" in matcher_algo:
         # Video capture frames are sequentially ordered with high temporal overlap
-        matching_args.extend(["--SequentialMatching.overlap", "20", "--SequentialMatching.quadratic_overlap", "1"])
+        matching_args.extend([
+            "--SequentialMatching.overlap", overlap,
+            "--SequentialMatching.quadratic_overlap", quadratic_overlap,
+        ])
 
     pipeline_stages = [
-        [bin_colmap, "feature_extractor", "--database_path", database_file, "--image_path", frames_dir,
-         "--ImageReader.camera_model", cam_model, "--ImageReader.single_camera", shared_cam,
-         "--FeatureExtraction.use_gpu", use_cuda],
+        extract_args,
         matching_args,
         [bin_colmap, "mapper", "--database_path", database_file, "--image_path", frames_dir,
-         "--output_path", sparse_folder],
+         "--output_path", sparse_folder, "--Mapper.num_threads", num_threads],
     ]
 
     if not execute_live:

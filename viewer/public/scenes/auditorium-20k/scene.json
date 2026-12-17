@@ -1,0 +1,59 @@
+{
+  "id": "auditorium-20k",
+  "name": "Auditorium (20k)",
+  "description": "Raw 20,000-step Brush checkpoint from auditorium-r2 (1,563,928 Gaussians). Independent coordinate frame.",
+  "coordinateSystem": "y-up (independent scene frame)",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 1061,
+    "upEstimation": "upright-cam-avg"
+  },
+  "transform": {
+    "quaternion": [
+      0.220887,
+      0.0,
+      0.975275,
+      -0.006896
+    ]
+  },
+  "bounds": {
+    "min": [
+      -5.5022,
+      -2.211,
+      -8.9116
+    ],
+    "max": [
+      5.8323,
+      2.0947,
+      6.1394
+    ]
+  },
+  "spawn": {
+    "position": [
+      2.591,
+      0.336,
+      3.215
+    ],
+    "target": [
+      -0.678,
+      -0.3,
+      -1.5
+    ],
+    "yaw": 0.6063
+  },
+  "player": {
+    "eyeHeight": -0.2638,
+    "walkSpeed": 2.4159,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ply",
+    "collision": "collision.json"
+  },
+  "renderOptions": {
+    "splatAlphaRemovalThreshold": 1,
+    "gpuAcceleratedSort": false
+  }
+}

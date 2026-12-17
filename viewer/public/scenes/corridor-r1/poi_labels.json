@@ -1,0 +1,41 @@
+{
+  "objects": [
+    {
+      "id": "poi-corridor",
+      "label": "Corridor",
+      "name": "Corridor",
+      "category": "Space",
+      "position": [
+        0.1691,
+        -0.0091,
+        -0.5879
+      ],
+      "size": [
+        2.0,
+        2.0,
+        2.0
+      ],
+      "views_count": 418
+    },
+    {
+      "id": "poi-door-to-auditorium",
+      "label": "\ud83d\udeaa Auditorium Door (Corridor \u2194 Auditorium)",
+      "name": "Auditorium Door",
+      "category": "Door Link",
+      "position": [
+        3.4246,
+        0.4935,
+        -5.6734
+      ],
+      "size": [
+        1.0,
+        2.0,
+        1.0
+      ],
+      "views_count": 12,
+      "targetScene": "auditorium-20k",
+      "targetLabel": "Enter Auditorium",
+      "note": "Separate coordinate frame \u2014 bridge clip needed for shared 3D alignment."
+    }
+  ]
+}

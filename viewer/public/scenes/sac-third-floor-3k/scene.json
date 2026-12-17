@@ -1,0 +1,51 @@
+{
+  "id": "sac-third-floor-3k",
+  "name": "SAC 3F (3k Gate)",
+  "description": "02 New SAC Third Floor.mp4 sparse reconstruction (1,268/1,289 registered frames, 153,814 points; pre-Brush preview).",
+  "coordinateSystem": "y-up",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 1268,
+    "points": 153814,
+    "upEstimation": "auto",
+    "sourceCluster": "sparse/1"
+  },
+  "transform": {
+    "quaternion": [
+      0.97907,
+      0,
+      -0.086377,
+      0.184285
+    ]
+  },
+  "bounds": {
+    "min": [
+      -3.8521,
+      -0.7941,
+      -6.0752
+    ],
+    "max": [
+      3.844,
+      0.3506,
+      4.9044
+    ]
+  },
+  "spawn": {
+    "position": [
+      -0.5987,
+      -0.0344,
+      0.6949
+    ],
+    "yaw": -0.43483
+  },
+  "player": {
+    "eyeHeight": -0.0344,
+    "walkSpeed": 1.6821,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene_3k.ksplat"
+  }
+}

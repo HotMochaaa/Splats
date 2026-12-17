@@ -1,0 +1,52 @@
+{
+  "id": "corridor-r4",
+  "name": "Corridor R4 (COLMAP Sparse)",
+  "description": "Corridor R4 sparse reconstruction (sparse/0, 366 registered images; pre-Brush preview).",
+  "coordinateSystem": "y-up",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 366,
+    "points": 40480,
+    "upEstimation": "auto",
+    "sourceCluster": "sparse/0"
+  },
+  "transform": {
+    "quaternion": [
+      0.863276,
+      0,
+      -0.503111,
+      0.040427
+    ]
+  },
+  "bounds": {
+    "min": [
+      -5.5791,
+      -1.7772,
+      -18.8976
+    ],
+    "max": [
+      6.4305,
+      1.6644,
+      7.4297
+    ]
+  },
+  "spawn": {
+    "position": [
+      0.1032,
+      -0.0093,
+      -0.2004
+    ],
+    "yaw": -0.05823
+  },
+  "player": {
+    "eyeHeight": -0.0093,
+    "walkSpeed": 3.6426,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": null,
+    "points": "points.ply"
+  }
+}

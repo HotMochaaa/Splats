@@ -34,6 +34,14 @@ def _resolve_train_cli(engine: str, dataset_dir: str, out_dir: str, iterations: 
             cli.extend(["--growth-grad-threshold", str(train_opts["growth_grad_threshold"])])
         if "refine_every" in train_opts:
             cli.extend(["--refine-every", str(train_opts["refine_every"])])
+        if "sh_degree" in train_opts:
+            cli.extend(["--sh-degree", str(train_opts["sh_degree"])])
+        if "max_splats" in train_opts:
+            cli.extend(["--max-splats", str(train_opts["max_splats"])])
+        if "eval_split_every" in train_opts:
+            cli.extend(["--eval-split-every", str(train_opts["eval_split_every"])])
+        if "eval_every" in train_opts:
+            cli.extend(["--eval-every", str(train_opts["eval_every"])])
         return [cli]
 
     if engine == "nerfstudio":

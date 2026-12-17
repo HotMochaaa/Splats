@@ -10,6 +10,8 @@ export class POIManager {
 
     this.poiData = [];
     this.markers = [];
+    this.touchZones = [];
+    this._portalTriggered = false;
     this.searchQuery = '';
     this.selectedPOIId = null;
     this.minimap = null;
@@ -20,6 +22,7 @@ export class POIManager {
     this._tempCam = new THREE.Vector3();
     this._tempProj = new THREE.Vector3();
     this._camWorldPos = new THREE.Vector3();
+    this._localCamPos = new THREE.Vector3();
 
     this.zoneGroup = new THREE.Group();
     this.zoneGroup.name = 'poi-zone-polygons';
@@ -41,7 +44,8 @@ export class POIManager {
     try {
       const url = `/scenes/${activeScene}/poi_labels.json`;
       const res = await fetch(url, { cache: 'no-store' });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.toLowerCase().includes('json')) {
         const data = await res.json();
         console.log(`[POIManager] Loaded verified room POIs from ${url}`);
         if (data && data.objects) {
@@ -61,7 +65,7 @@ export class POIManager {
     this.hudContainer.id = 'poi-hud';
     this.hudContainer.style.cssText = `
       position: absolute;
-      top: 55px;
+      top: 94px;
       right: 12px;
       z-index: 20;
       background: rgba(15, 18, 25, 0.85);
@@ -100,6 +104,16 @@ export class POIManager {
     this.poiPanelContent = document.getElementById('poi-panel-content');
     this.poiListToggle = document.getElementById('poi-list-toggle');
     this.resultsList.addEventListener('click', (event) => {
+      const portalBtn = event.target.closest('.poi-list-portal');
+      if (portalBtn && this.resultsList.contains(portalBtn)) {
+        event.stopPropagation();
+        const targetScene = portalBtn.getAttribute('data-scene');
+        if (targetScene) {
+          const item = this.poiData.find((p) => p.targetScene === targetScene);
+          this.openLinkedScene(item || { targetScene });
+        }
+        return;
+      }
       const row = event.target.closest('.poi-list-item');
       if (!row || !this.resultsList.contains(row)) return;
       const found = this.poiData.find((item) => item.id === row.getAttribute('data-id'));
@@ -127,6 +141,7 @@ export class POIManager {
   renderMarkers() {
     this.markerOverlay.innerHTML = '';
     this.markers = [];
+    this.touchZones = [];
     this.countTag.textContent = `${this.poiData.length} POIs`;
 
     // Clear existing 3D zone meshes
@@ -172,6 +187,48 @@ export class POIManager {
         outline.position.y = 0.022;
         this.zoneGroup.add(outline);
       }
+
+      // Create 3D Touch Loading Zone volume when touchTrigger is enabled
+      if (item.touchTrigger && item.targetScene && Array.isArray(item.position) && item.position.length === 3) {
+        const size = Array.isArray(item.size) && item.size.length === 3 ? item.size : [1.0, 1.8, 1.0];
+        const [sx, sy, sz] = size.map((v) => Math.max(0.2, Number(v) || 1.0));
+        const [cx, cy, cz] = item.position.map((v) => Number(v) || 0);
+        const colorHex = item.color || '#f59e0b';
+
+        const boxGeo = new THREE.BoxGeometry(sx, sy, sz);
+        const boxMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(colorHex),
+          transparent: true,
+          opacity: 0.12,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const triggerMesh = new THREE.Mesh(boxGeo, boxMat);
+        triggerMesh.position.set(cx, cy, cz);
+        triggerMesh.userData = { poiItem: item, isTouchTrigger: true };
+        this.zoneGroup.add(triggerMesh);
+
+        const edges = new THREE.EdgesGeometry(boxGeo);
+        const lineMat = new THREE.LineBasicMaterial({
+          color: new THREE.Color(colorHex),
+          transparent: true,
+          opacity: 0.85,
+        });
+        const outline = new THREE.LineSegments(edges, lineMat);
+        outline.position.set(cx, cy, cz);
+        this.zoneGroup.add(outline);
+
+        this.touchZones.push({
+          item,
+          cx,
+          cy,
+          cz,
+          halfX: sx * 0.5,
+          halfY: sy * 0.5,
+          halfZ: sz * 0.5,
+          armed: false,
+        });
+      }
       const posRaw = new THREE.Vector3(...item.position);
       const posWorld = posRaw.clone();
 
@@ -201,17 +258,33 @@ export class POIManager {
         user-select: none;
       `;
 
+      const isPortal = Boolean(item.targetScene);
       const isAlmirah = item.label.toLowerCase().includes('almirah');
       const isSuitcase = item.label.toLowerCase().includes('suitcase');
       const isBottle = item.label.toLowerCase().includes('bottle');
-      const dotColor = isAlmirah ? '#f59e0b' : isSuitcase ? '#10b981' : isBottle ? '#06b6d4' : '#3b82f6';
+      const dotColor = isPortal ? '#f59e0b' : isAlmirah ? '#f59e0b' : isSuitcase ? '#10b981' : isBottle ? '#06b6d4' : '#3b82f6';
+      if (isPortal) {
+        el.style.borderColor = '#f59e0b';
+      }
+
+      const portalActionHtml = isPortal
+        ? `<button type="button" class="poi-portal-btn" title="${item.note || 'Open linked scene'}" style="margin-left:4px;background:#b45309;color:#fffbeb;border:1px solid #f59e0b;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;cursor:pointer;">${item.targetLabel || 'Enter'} ↗</button>`
+        : '';
 
       el.innerHTML = `
         <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${dotColor};"></span>
         <span>${item.label}</span>
         <span class="poi-dist" style="display:none; color:#7dd3fc; font-size:10px; font-weight:600;"></span>
+        ${portalActionHtml}
       `;
       const distEl = el.querySelector('.poi-dist');
+      const portalBtn = el.querySelector('.poi-portal-btn');
+      if (portalBtn) {
+        portalBtn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          this.openLinkedScene(item);
+        });
+      }
 
       const markerRecord = {
         data: item,
@@ -237,7 +310,7 @@ export class POIManager {
       });
       el.addEventListener('mouseleave', () => {
         markerRecord.hovered = false;
-        el.style.borderColor = item.id === this.selectedPOIId ? '#38bdf8' : '#60a5fa';
+        el.style.borderColor = item.id === this.selectedPOIId ? '#38bdf8' : (item.targetScene ? '#f59e0b' : '#60a5fa');
         el.style.zIndex = item.id === this.selectedPOIId ? '22' : '15';
       });
 
@@ -275,12 +348,15 @@ export class POIManager {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 6px;
         margin-bottom: 2px;
         background: ${item.id === this.selectedPOIId ? 'rgba(59, 130, 246, 0.3)' : 'rgba(255,255,255,0.05)'};
         transition: background 0.15s ease;
       ">
-        <span style="font-weight:500;">📌 ${item.label}</span>
-        <span style="color:#94a3b8; font-size:10px;">${item.views_count} views</span>
+        <span style="font-weight:500;">${item.targetScene ? '' : '📌 '}${item.label}</span>
+        ${item.targetScene
+          ? `<button type="button" class="poi-list-portal" data-scene="${item.targetScene}" title="${item.note || ''}" style="background:#b45309;color:#fffbeb;border:1px solid #f59e0b;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;">${item.targetLabel || 'Enter'} ↗</button>`
+          : `<span style="color:#94a3b8; font-size:10px;">${item.views_count} views</span>`}
       </div>
     `).join('');
 
@@ -322,6 +398,26 @@ export class POIManager {
 
   setOnSelect(callback) {
     this.onSelectCallback = callback;
+  }
+
+  openLinkedScene(item) {
+    if (!item?.targetScene || this._portalTriggered) return;
+    this._portalTriggered = true;
+    if (typeof document !== 'undefined' && document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
+    const transitionEl = typeof document !== 'undefined' ? document.getElementById('scene-transition') : null;
+    const transitionLabel = typeof document !== 'undefined' ? document.getElementById('scene-transition-label') : null;
+    if (transitionEl && transitionLabel) {
+      transitionEl.dataset.direction = 'to-scene';
+      transitionLabel.textContent = `Loading ${item.targetLabel || item.targetScene}...`;
+      transitionEl.classList.remove('active');
+      void transitionEl.offsetWidth;
+      transitionEl.classList.add('active');
+    }
+    setTimeout(() => {
+      window.location.search = `?scene=${encodeURIComponent(item.targetScene)}`;
+    }, 120);
   }
 
   setARMode(enabled) {
@@ -417,7 +513,7 @@ export class POIManager {
   }
 
   update(dt = 0.016) {
-    if (!this.markers.length) return;
+    if (!this.markers.length && !this.touchZones.length) return;
 
     const xrPresenting = Boolean(this.renderer?.xr?.isPresenting);
     const xrCam = xrPresenting ? this.renderer.xr.getCamera() : null;
@@ -433,6 +529,25 @@ export class POIManager {
       activeCam.matrixWorldInverse.copy(activeCam.matrixWorld).invert();
     }
     activeCam.getWorldPosition(this._camWorldPos);
+
+    if (!this._portalTriggered && this.touchZones.length > 0) {
+      this._localCamPos.copy(this._camWorldPos);
+      this.scene.worldToLocal(this._localCamPos);
+      for (let i = 0; i < this.touchZones.length; i++) {
+        const z = this.touchZones[i];
+        const inside =
+          Math.abs(this._localCamPos.x - z.cx) <= z.halfX &&
+          Math.abs(this._localCamPos.y - z.cy) <= z.halfY &&
+          Math.abs(this._localCamPos.z - z.cz) <= z.halfZ;
+        if (!inside) {
+          z.armed = true;
+        } else if (z.armed) {
+          console.log(`[POIManager] Touch loading zone entered (${z.item.id}) -> ${z.item.targetScene}`);
+          this.openLinkedScene(z.item);
+          break;
+        }
+      }
+    }
 
     const width = window.innerWidth;
     const height = window.innerHeight;

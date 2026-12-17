@@ -1,0 +1,56 @@
+{
+  "id": "custom-video-v5-gpu",
+  "name": "WhatsApp Corridor (CUDA COLMAP + RADIAL)",
+  "description": "3D Digital Twin reconstructed from camera trajectory.",
+  "coordinateSystem": "y-up",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 221,
+    "points": 5690,
+    "upEstimation": "auto"
+  },
+  "transform": {
+    "quaternion": [
+      0.984808,
+      0.017,
+      -0.131117,
+      0.112577
+    ]
+  },
+  "bounds": {
+    "min": [
+      -5.3513,
+      -1.1999,
+      -10.4806
+    ],
+    "max": [
+      3.2125,
+      0.9227,
+      5.938
+    ]
+  },
+  "spawn": {
+    "position": [
+      2.2125,
+      0.0001,
+      4.938
+    ],
+    "target": [
+      1.1769,
+      0.0001,
+      2.6319
+    ],
+    "yaw": 0.42208
+  },
+  "player": {
+    "eyeHeight": 0.0001,
+    "walkSpeed": 1.9062,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat",
+    "collision": "collision.json"
+  }
+}

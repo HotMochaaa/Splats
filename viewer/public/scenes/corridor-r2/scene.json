@@ -1,0 +1,59 @@
+{
+  "id": "corridor-r2",
+  "name": "Corridor (Dense <=50k)",
+  "description": "Corridor reconstructed with denser frame sampling (1423 images) within 50k splats. Independent coordinate frame.",
+  "coordinateSystem": "y-up (independent scene frame)",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 1423,
+    "upEstimation": "upright-cam-avg"
+  },
+  "transform": {
+    "quaternion": [
+      0.850306,
+      0.0,
+      -0.525465,
+      0.029427
+    ]
+  },
+  "bounds": {
+    "min": [
+      -8.5035,
+      -1.6494,
+      -7.7055
+    ],
+    "max": [
+      4.3651,
+      2.2613,
+      10.3346
+    ]
+  },
+  "spawn": {
+    "position": [
+      2.1833,
+      -0.0072,
+      -1.5461
+    ],
+    "target": [
+      1.189,
+      -0.0072,
+      1.8097
+    ],
+    "yaw": 2.85354
+  },
+  "player": {
+    "eyeHeight": -0.0072,
+    "walkSpeed": 2.8128,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat",
+    "collision": "collision.json"
+  },
+  "renderOptions": {
+    "splatAlphaRemovalThreshold": 5,
+    "gpuAcceleratedSort": false
+  }
+}

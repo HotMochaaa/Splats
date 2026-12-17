@@ -1,0 +1,59 @@
+{
+  "id": "corridor-r1",
+  "name": "Corridor (IMG_5761 Splat)",
+  "description": "Corridor & lobby reconstructed from IMG_5761 (418 images). Independent coordinate frame.",
+  "coordinateSystem": "y-up (independent scene frame)",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 418,
+    "upEstimation": "upright-cam-avg"
+  },
+  "transform": {
+    "quaternion": [
+      0.935726,
+      0.0,
+      -0.348072,
+      0.05711
+    ]
+  },
+  "bounds": {
+    "min": [
+      -13.2178,
+      -1.7053,
+      -6.6262
+    ],
+    "max": [
+      6.7236,
+      1.9103,
+      6.4254
+    ]
+  },
+  "spawn": {
+    "position": [
+      2.427,
+      -0.096,
+      -1.696
+    ],
+    "target": [
+      -0.315,
+      -0.35,
+      -0.65
+    ],
+    "yaw": 1.9355
+  },
+  "player": {
+    "eyeHeight": -0.0372,
+    "walkSpeed": 3.0132,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat",
+    "collision": "collision.json"
+  },
+  "renderOptions": {
+    "splatAlphaRemovalThreshold": 5,
+    "gpuAcceleratedSort": false
+  }
+}

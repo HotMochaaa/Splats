@@ -47,8 +47,39 @@ function serveVideosPlugin() {
   };
 }
 
+function servePublicLargeAssetsPlugin() {
+  const publicDir = path.resolve(__dirname, 'public');
+  return {
+    name: 'serve-public-large-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const cleanUrl = (req.url || '').split('?')[0].replace(/^\//, '');
+        if (!cleanUrl.endsWith('.ksplat') && !cleanUrl.endsWith('.ply')) {
+          return next();
+        }
+        const filePath = path.resolve(publicDir, decodeURIComponent(cleanUrl));
+        if (!filePath.startsWith(publicDir + path.sep)) {
+          return next();
+        }
+        if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+          const stat = fs.statSync(filePath);
+          res.writeHead(200, {
+            'Content-Length': stat.size,
+            'Content-Type': 'application/octet-stream',
+            'Cache-Control': 'no-cache',
+            ...crossOriginIsolation,
+          });
+          fs.createReadStream(filePath).pipe(res);
+          return;
+        }
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [serveVideosPlugin()],
+  plugins: [serveVideosPlugin(), servePublicLargeAssetsPlugin()],
   server: {
     headers: crossOriginIsolation,
     watch: {

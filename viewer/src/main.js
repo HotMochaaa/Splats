@@ -3,6 +3,7 @@ import { FirstPersonControls } from './firstPersonControls.js';
 import { loadScene } from './sceneLoader.js';
 import { POIManager } from './poiManager.js';
 import { Minimap } from './minimap.js';
+import { CollisionBoxManager } from './collisionBoxes.js';
 
 const errPanel = document.createElement('div');
 errPanel.style.cssText = 'position:fixed;top:8px;right:8px;max-width:46vw;max-height:60vh;overflow:auto;'
@@ -79,6 +80,7 @@ let poiManager = null;
 let navigationController = null;
 let arController = null;
 let minimap = null;
+let collisionBoxManager = null;
 let activeMode = 'orbit';
 let angleLimitActive = false;
 const clock = new THREE.Clock();
@@ -133,7 +135,7 @@ async function init() {
   orbitControls.enableDamping = true;
   orbitControls.dampingFactor = 0.05;
   orbitControls.minDistance = 0.2;
-  orbitControls.maxDistance = config.id === '13th-floor' ? 45.0 : 8.0;
+  orbitControls.maxDistance = (config.id === '13th-floor' || config.id === 'auditorium-20k' || config.id === 'corridor-r1' || config.id === 'corridor-r2' || config.id === 'corridor-r4' || config.id === 'sac-third-floor') ? 45.0 : 8.0;
   window._orbitControls = orbitControls;
 
   navigationController = new NavigationController(worldGroup, camera, orbitControls);
@@ -175,6 +177,22 @@ async function init() {
     fpControls.setCollisionVolume(await collisionResponse.json());
     console.info(`[main] Loaded procedural voxel collision for ${config.id}.`);
   }
+  const doorZones = poiManager?.poiData
+    .filter((poi) => String(poi.category || '').toLowerCase().includes('door'))
+    .map((poi) => ({
+      position: poi.position,
+      size: poi.size,
+    })) ?? [];
+  collisionBoxManager = new CollisionBoxManager({
+    scene: worldGroup,
+    camera,
+    renderer,
+    config,
+    fpControls,
+    doorZones,
+  });
+  await collisionBoxManager.load();
+  window._collisionBoxManager = collisionBoxManager;
   window._fpControls = fpControls;
   scene.add(fpControls.object);
 
@@ -218,13 +236,15 @@ async function init() {
 
   const btn13thFloor = document.getElementById('btn-13th-floor');
   const btnV3dSuperclean = document.getElementById('btn-v3d-superclean');
-  const btnV5Corridor = document.getElementById('btn-v5-corridor');
+  const btnAuditorium = document.getElementById('btn-auditorium');
+  const btnSac3f = document.getElementById('btn-sac-3f');
   const btnModelGate3 = document.getElementById('btn-model-gate3');
   const btnOrbit = document.getElementById('btn-orbit');
   const btnWalk = document.getElementById('btn-walk');
   const btnVerticalMotion = document.getElementById('btn-vertical-motion');
   const btnDebugNav = document.getElementById('btn-debug-nav');
   const btnCollisionBoxes = document.getElementById('btn-collision-boxes');
+  const btnExportCollision = document.getElementById('btn-export-collision');
   const btnAngleLimit = document.getElementById('btn-angle-limit');
   const btnBgToggle = document.getElementById('btn-bg-toggle');
   const btnPointsToggle = document.getElementById('btn-points-toggle');
@@ -285,21 +305,25 @@ async function init() {
     navigationController?.toggleDebugOverlay(debugNavActive);
   });
 
-  let collisionBoxesActive = false;
-  if (btnCollisionBoxes) {
-    btnCollisionBoxes.disabled = !navigationController?.navData;
-    if (btnCollisionBoxes.disabled) {
-      btnCollisionBoxes.title = 'Collision boxes are available for scenes with a navmesh.';
-    }
+  const devMode = urlParams.has('dev') || urlParams.has('author');
+  if (btnExportCollision) {
+    btnExportCollision.hidden = !devMode;
   }
+  function updateCollisionLabel() {
+    if (!btnCollisionBoxes) return;
+    const collisionOn = fpControls?.collisionEnabled !== false;
+    const boxesShown = collisionBoxManager?.outlinesShown === true;
+    btnCollisionBoxes.textContent = `🧱 Collision: ${collisionOn ? 'ON' : 'OFF'} · Boxes: ${boxesShown ? 'SHOWN' : 'HIDDEN'}`;
+    btnCollisionBoxes.classList.toggle('active', boxesShown);
+    btnCollisionBoxes.setAttribute('aria-pressed', String(boxesShown));
+    btnCollisionBoxes.title = 'Toggle hitbox outlines (H). Press C to turn collision on/off.';
+  }
+  updateCollisionLabel();
   btnCollisionBoxes?.addEventListener('click', () => {
-    const enabled = !collisionBoxesActive;
-    if (!navigationController?.toggleCollisionBoxes(enabled)) return;
-    collisionBoxesActive = enabled;
-    btnCollisionBoxes.textContent = `🧱 Collision Boxes: ${enabled ? 'ON' : 'OFF'}`;
-    btnCollisionBoxes.classList.toggle('active', enabled);
-    btnCollisionBoxes.setAttribute('aria-pressed', String(enabled));
+    collisionBoxManager?.toggleOutlines(!collisionBoxManager.outlinesShown);
+    updateCollisionLabel();
   });
+  btnExportCollision?.addEventListener('click', () => collisionBoxManager?.exportJSON());
 
   if (activeScene === '13th-floor') {
     btn13thFloor?.classList.add('active');
@@ -321,13 +345,22 @@ async function init() {
     window.location.search = '?scene=custom-video-v3D';
   });
 
-  if (activeScene === 'custom-video-v5') {
-    btnV5Corridor?.classList.add('active');
+  if (activeScene === 'auditorium-20k') {
+    btnAuditorium?.classList.add('active');
   } else {
-    btnV5Corridor?.classList.remove('active');
+    btnAuditorium?.classList.remove('active');
   }
-  btnV5Corridor?.addEventListener('click', () => {
-    window.location.search = '?scene=custom-video-v5';
+  btnAuditorium?.addEventListener('click', () => {
+    window.location.search = '?scene=auditorium-20k';
+  });
+
+  if (activeScene === 'sac-third-floor') {
+    btnSac3f?.classList.add('active');
+  } else {
+    btnSac3f?.classList.remove('active');
+  }
+  btnSac3f?.addEventListener('click', () => {
+    window.location.search = '?scene=sac-third-floor';
   });
 
   function setMode(mode) {
@@ -500,6 +533,16 @@ async function init() {
     } else if (e.code === 'Enter' && activeMode === 'fp') {
       e.preventDefault();
       if (!e.repeat) navigationController?.toggleAutoWalk();
+    } else if (e.code === 'KeyC' && !e.repeat) {
+      fpControls?.toggleCollision();
+      updateCollisionLabel();
+    } else if (e.code === 'KeyH' && !e.repeat) {
+      collisionBoxManager?.toggleOutlines(!collisionBoxManager.outlinesShown);
+      updateCollisionLabel();
+    } else if (e.code === 'KeyT' && devMode && !e.repeat) {
+      e.preventDefault();
+      setMode('orbit');
+      collisionBoxManager?.toggleEditor(!collisionBoxManager.editorActive);
     }
   });
 
@@ -544,6 +587,10 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.addEventListener('pagehide', () => {
+  collisionBoxManager?.dispose();
 });
 
 init().catch((err) => {

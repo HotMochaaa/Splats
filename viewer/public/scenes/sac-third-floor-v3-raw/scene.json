@@ -1,0 +1,55 @@
+{
+  "id": "sac-third-floor-v3-raw",
+  "name": "SAC 3F v3 (Raw PLY)",
+  "description": "02 New SAC Third Floor.mp4 3DGS reconstruction (1,268/1,289 poses, 10k steps, 572,958 splats).",
+  "coordinateSystem": "y-up",
+  "units": "arbitrary (COLMAP up-to-scale)",
+  "generatedFrom": {
+    "images": 1268,
+    "points": 153814,
+    "upEstimation": "auto",
+    "sourceCluster": "sparse/1"
+  },
+  "transform": {
+    "quaternion": [
+      0.97907,
+      0,
+      -0.086377,
+      0.184285
+    ]
+  },
+  "bounds": {
+    "min": [
+      -3.8521,
+      -0.7941,
+      -6.0752
+    ],
+    "max": [
+      3.844,
+      0.3506,
+      4.9044
+    ]
+  },
+  "spawn": {
+    "position": [
+      -0.5987,
+      -0.0344,
+      0.6949
+    ],
+    "yaw": -0.43483
+  },
+  "player": {
+    "eyeHeight": -0.0344,
+    "walkSpeed": 1.6821,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene_raw.ply"
+  },
+  "renderOptions": {
+    "splatAlphaRemovalThreshold": 1,
+    "gpuAcceleratedSort": false
+  }
+}

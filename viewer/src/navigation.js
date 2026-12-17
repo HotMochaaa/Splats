@@ -442,8 +442,7 @@ export class NavigationController {
     const obstacles = this.navData?.obstacle_cells;
     const navGrid = this.fpControls?.navGrid;
     if (!meta || !Array.isArray(obstacles) || !navGrid) {
-      console.warn('[NavigationController] Cannot build collision boxes: navmesh obstacle data is missing.');
-      return false;
+      return this.buildVoxelCollisionBoxes();
     }
 
     const { width, height, min_x: minX, min_z: minZ, cell_size: cellSize } = meta;
@@ -604,6 +603,69 @@ export class NavigationController {
     return true;
   }
 
+  buildVoxelCollisionBoxes() {
+    const vg = this.fpControls?.voxelGrid;
+    if (!vg || !vg.blocked) {
+      console.warn('[NavigationController] Cannot build collision boxes: navmesh and voxel collision data are missing.');
+      return false;
+    }
+
+    const { blocked, width, height, depth, minX, minY, minZ, cellSize } = vg;
+    const occupied = [];
+    for (let y = 0; y < height; y++) {
+      for (let z = 0; z < depth; z++) {
+        for (let x = 0; x < width; x++) {
+          const idx = (y * depth + z) * width + x;
+          if (blocked[idx]) {
+            occupied.push([
+              minX + (x + 0.5) * cellSize,
+              minY + (y + 0.5) * cellSize,
+              minZ + (z + 0.5) * cellSize,
+            ]);
+          }
+        }
+      }
+    }
+
+    if (!occupied.length) {
+      console.info('[NavigationController] Voxel collision volume has 0 blocked cells.');
+      return false;
+    }
+
+    const boxGeom = new THREE.BoxGeometry(cellSize, cellSize, cellSize);
+    const edgeGeom = new THREE.EdgesGeometry(boxGeom);
+    const wireSegments = new THREE.LineSegments(
+      edgeGeom,
+      new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.45 })
+    );
+    // Merge all voxel edge segments into one static BufferGeometry for fast rendering
+    const posAttr = edgeGeom.getAttribute('position');
+    const vertsPerBox = posAttr.count;
+    const merged = new Float32Array(occupied.length * vertsPerBox * 3);
+    for (let i = 0; i < occupied.length; i++) {
+      const [ox, oy, oz] = occupied[i];
+      const base = i * vertsPerBox * 3;
+      for (let v = 0; v < vertsPerBox; v++) {
+        merged[base + v * 3] = posAttr.getX(v) + ox;
+        merged[base + v * 3 + 1] = posAttr.getY(v) + oy;
+        merged[base + v * 3 + 2] = posAttr.getZ(v) + oz;
+      }
+    }
+    boxGeom.dispose();
+    edgeGeom.dispose();
+
+    const mergedGeom = new THREE.BufferGeometry();
+    mergedGeom.setAttribute('position', new THREE.BufferAttribute(merged, 3));
+    wireSegments.geometry.dispose();
+    wireSegments.geometry = mergedGeom;
+    wireSegments.renderOrder = 1001;
+    this.collisionGroup.add(wireSegments);
+
+    this.collisionBoxesBuilt = true;
+    console.log(`[NavigationController] Built ${occupied.length} voxel collision hitbox outlines.`);
+    return true;
+  }
+
   buildDebugMeshes() {
     if (!this.navData || !this.navData.metadata) return;
 
@@ -739,6 +801,11 @@ export class NavigationController {
       }
 
       this.navData = await res.json();
+      if (!this.navData || !this.navData.metadata) {
+        this.navData = null;
+        console.info(`[NavigationController] Empty NavMesh placeholder for ${sceneId}; using scene bounds.`);
+        return;
+      }
       console.log(`[NavigationController] Loaded NavMesh for ${sceneId}:`, this.navData.metadata);
       this.buildDebugMeshes();
       if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug_nav')) {
@@ -1320,7 +1387,7 @@ export class NavigationController {
         toTarget.normalize();
         const moveDistance = Math.min(this.autoWalkCurrentSpeed * dt, dist);
         if (this.fpControls) {
-          this.fpControls.moveHorizontal(toTarget.x * moveDistance, toTarget.z * moveDistance, true);
+          this.fpControls.moveHorizontal(toTarget.x * moveDistance, toTarget.z * moveDistance);
         } else {
           curPos.addScaledVector(toTarget, moveDistance);
         }

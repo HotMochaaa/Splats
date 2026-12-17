@@ -19,8 +19,10 @@ export class FirstPersonControls {
 
     const b = sceneConfig.bounds || { min: [-50, 0, -50], max: [50, 10, 50] };
 
-    this.min = new THREE.Vector3().fromArray(b.min).addScalar(0.3);
-    this.max = new THREE.Vector3().fromArray(b.max).subScalar(0.3);
+    this.collisionRadius = 0.25;
+    this.collisionHeight = Math.max(0.5, Math.abs(p.eyeHeight ?? 1.6));
+    this.min = new THREE.Vector3().fromArray(b.min).add(new THREE.Vector3(this.collisionRadius, 0, this.collisionRadius));
+    this.max = new THREE.Vector3().fromArray(b.max).sub(new THREE.Vector3(this.collisionRadius, 0, this.collisionRadius));
 
     this.spawn = sceneConfig.spawn || { position: [0, this.eyeHeight, 0], yaw: 0 };
 
@@ -31,6 +33,9 @@ export class FirstPersonControls {
     this._right = new THREE.Vector3();
     this.navGrid = null;
     this.voxelGrid = null;
+    this.collisionBoxes = [];
+    this.aabbBoxes = [];
+    this.collisionEnabled = true;
 
     this._onKeyDown = (e) => this._setKey(e.code, true, e);
     this._onKeyUp = (e) => this._setKey(e.code, false);
@@ -167,6 +172,11 @@ export class FirstPersonControls {
       throw new Error('[FirstPersonControls] Collision volume blocked count does not match its metadata.');
     }
 
+    const bodyBand = Array.isArray(meta.body_band) && meta.body_band.length === 2
+      && Number.isFinite(meta.body_band[0]) && Number.isFinite(meta.body_band[1])
+      ? [Math.max(0, meta.body_band[0]), Math.max(0, meta.body_band[1])]
+      : [Math.min(0.35, cellSize * 3.0), Math.min(0.20, cellSize * 1.5)];
+
     this.voxelGrid = {
       blocked,
       width,
@@ -177,7 +187,32 @@ export class FirstPersonControls {
       minZ: origin[2],
       cellSize,
       collisionRadius: meta.collision_radius,
+      bodyBand,
     };
+
+    this.collisionBoxes = Array.isArray(collisionData.boxes)
+      ? collisionData.boxes.filter((b) => Array.isArray(b?.min) && b.min.length === 3
+        && Array.isArray(b?.max) && b.max.length === 3
+        && b.min.every(Number.isFinite) && b.max.every(Number.isFinite))
+      : [];
+  }
+
+  setAABBs(boxes) {
+    this.aabbBoxes = Array.isArray(boxes)
+      ? boxes.filter((box) => box?.collision !== false
+        && Array.isArray(box?.min) && box.min.length === 3
+        && Array.isArray(box?.max) && box.max.length === 3
+        && box.min.every(Number.isFinite) && box.max.every(Number.isFinite))
+      : [];
+  }
+
+  toggleCollision() {
+    this.collisionEnabled = !this.collisionEnabled;
+    return this.collisionEnabled;
+  }
+
+  setCollisionEnabled(enabled) {
+    this.collisionEnabled = Boolean(enabled);
   }
 
   _isNavCellWalkable(x, z) {
@@ -223,6 +258,36 @@ export class FirstPersonControls {
     return blocked[(gy * depth + gz) * width + gx] === 1;
   }
 
+  _isBodyBlocked(x, y, z) {
+    if (this.voxelGrid) {
+      const { blocked, width, height, depth, minX, minY, minZ, cellSize, bodyBand } = this.voxelGrid;
+      const gx = Math.floor((x - minX) / cellSize);
+      const gz = Math.floor((z - minZ) / cellSize);
+      if (gx < 0 || gx >= width || gz < 0 || gz >= depth) return true;
+      const yMin = y - (bodyBand?.[0] ?? 0);
+      const yMax = y + (bodyBand?.[1] ?? 0);
+      const gy0 = THREE.MathUtils.clamp(Math.floor((yMin - minY) / cellSize), 0, height - 1);
+      const gy1 = THREE.MathUtils.clamp(Math.floor((yMax - minY) / cellSize), 0, height - 1);
+      for (let gy = gy0; gy <= gy1; gy++) {
+        if (blocked[(gy * depth + gz) * width + gx] === 1) return true;
+      }
+    }
+    if (this.collisionBoxes.length > 0) {
+      const pad = 0.04;
+      const bodyMinY = y - (this.voxelGrid?.bodyBand?.[0] ?? 0.35);
+      const bodyMaxY = y + (this.voxelGrid?.bodyBand?.[1] ?? 0.2);
+      for (let i = 0; i < this.collisionBoxes.length; i++) {
+        const b = this.collisionBoxes[i];
+        if (x >= b.min[0] - pad && x <= b.max[0] + pad
+          && z >= b.min[2] - pad && z <= b.max[2] + pad
+          && bodyMaxY >= b.min[1] && bodyMinY <= b.max[1]) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   _moveWithVoxelGrid(deltaX, deltaZ) {
     const maxStep = this.voxelGrid.cellSize * 0.5;
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / maxStep));
@@ -232,7 +297,7 @@ export class FirstPersonControls {
     for (let i = 0; i < steps; i++) {
       if (stepX !== 0) {
         const nextX = THREE.MathUtils.clamp(this.camera.position.x + stepX, this.min.x, this.max.x);
-        if (!this._isVoxelCellBlocked(nextX, this.camera.position.y, this.camera.position.z)) {
+        if (!this._isBodyBlocked(nextX, this.camera.position.y, this.camera.position.z)) {
           this.camera.position.x = nextX;
         } else {
           this._velocity.x = 0;
@@ -241,7 +306,49 @@ export class FirstPersonControls {
 
       if (stepZ !== 0) {
         const nextZ = THREE.MathUtils.clamp(this.camera.position.z + stepZ, this.min.z, this.max.z);
-        if (!this._isVoxelCellBlocked(this.camera.position.x, this.camera.position.y, nextZ)) {
+        if (!this._isBodyBlocked(this.camera.position.x, this.camera.position.y, nextZ)) {
+          this.camera.position.z = nextZ;
+        } else {
+          this._velocity.z = 0;
+        }
+      }
+    }
+  }
+
+  _isAABBBlocked(x, z) {
+    const bodyMinY = this.camera.position.y - this.collisionHeight * 0.5;
+    const bodyMaxY = this.camera.position.y + this.collisionHeight * 0.5;
+    const radius = this.collisionRadius;
+    for (let i = 0; i < this.aabbBoxes.length; i++) {
+      const box = this.aabbBoxes[i];
+      if (x + radius > box.min[0] && x - radius < box.max[0]
+        && z + radius > box.min[2] && z - radius < box.max[2]
+        && bodyMaxY > box.min[1] && bodyMinY < box.max[1]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _moveWithAABBs(deltaX, deltaZ) {
+    const maxStep = this.collisionRadius * 0.5;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(deltaX), Math.abs(deltaZ)) / maxStep));
+    const stepX = deltaX / steps;
+    const stepZ = deltaZ / steps;
+
+    for (let i = 0; i < steps; i++) {
+      if (stepX !== 0) {
+        const nextX = THREE.MathUtils.clamp(this.camera.position.x + stepX, this.min.x, this.max.x);
+        if (!this._isAABBBlocked(nextX, this.camera.position.z)) {
+          this.camera.position.x = nextX;
+        } else {
+          this._velocity.x = 0;
+        }
+      }
+
+      if (stepZ !== 0) {
+        const nextZ = THREE.MathUtils.clamp(this.camera.position.z + stepZ, this.min.z, this.max.z);
+        if (!this._isAABBBlocked(this.camera.position.x, nextZ)) {
           this.camera.position.z = nextZ;
         } else {
           this._velocity.z = 0;
@@ -268,11 +375,17 @@ export class FirstPersonControls {
   }
 
   moveHorizontal(deltaX, deltaZ, ignoreCollisions = false) {
+    if (this.collisionEnabled) {
+      this.camera.position.x = THREE.MathUtils.clamp(this.camera.position.x, this.min.x, this.max.x);
+      this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, this.min.z, this.max.z);
+    }
     const nextX = THREE.MathUtils.clamp(this.camera.position.x + deltaX, this.min.x, this.max.x);
     const nextZ = THREE.MathUtils.clamp(this.camera.position.z + deltaZ, this.min.z, this.max.z);
-    if (ignoreCollisions) {
+    if (ignoreCollisions || !this.collisionEnabled) {
       this.camera.position.x = nextX;
       this.camera.position.z = nextZ;
+    } else if (this.aabbBoxes.length > 0) {
+      this._moveWithAABBs(nextX - this.camera.position.x, nextZ - this.camera.position.z);
     } else if (this.voxelGrid) {
       this._moveWithVoxelGrid(nextX - this.camera.position.x, nextZ - this.camera.position.z);
     } else if (this.navGrid) {

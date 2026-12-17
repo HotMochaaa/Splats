@@ -7,9 +7,8 @@ viewer/dist/
 data/raw/
 data/processed/
 reconstruction/workspaces/
-output/scenes/**/splat/
-output/scenes/**/mesh/
-output/scenes/**/cloud/
+output/scenes/
+proof/
 *.ply
 *.splat
 *.ksplat
